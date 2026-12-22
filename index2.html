@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monkey Panic VR</title>
+<style>body{margin:0;background:#101a33;overflow:hidden}p{position:fixed;left:12px;top:8px;color:#fff;font:600 15px system-ui,sans-serif;background:#0a1020cc;padding:6px 12px;border-radius:8px;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><p>Monkey Panic VR: открой в браузере шлема и нажми ENTER VR</p>
+<script type="module">
+import * as T from 'three';
+import {VRButton} from 'three/addons/webxr/VRButton.js';
+import {RoundedBoxGeometry as RB} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.setSize(innerWidth,innerHeight); R.xr.enabled=true; R.xr.setFoveation(.6);
+R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.12;
+R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+document.body.append(R.domElement,VRButton.createButton(R));
+
+const S=new T.Scene(), cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.08,90), rig=new T.Group();
+rig.add(cam); S.add(rig); cam.position.y=1.4; rig.position.z=2;
+S.background=new T.Color(0x101a33); S.fog=new T.Fog(0x101a33,14,42);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth,innerHeight);});
+
+// МЯГКОЕ РАССЕЯННОЕ ОСВЕЩЕНИЕ (БЕЗ СВЕТОВЫХ ПЛАСТИНОК И КОНУСОВ)
+try{
+  const pmrem=new T.PMREMGenerator(R);
+  S.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+  pmrem.dispose();
+}catch(e){}
+S.add(new T.HemisphereLight(0xdde9ff,0x5a4636,.95));
+const sun=new T.DirectionalLight(0xfff4e4,.9);
+sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.normalBias=.035; sun.shadow.bias=-.0006;
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:30});
+sun.shadow.camera.updateProjectionMatrix(); S.add(sun);
+
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), Y=V(0,1,0), Q=new T.Quaternion(), E=new T.Euler();
+const M=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.84,envMapIntensity:.35,...o});
+const add=(geo,m0,x,y,z,p=S)=>{
+  const m=new T.Mesh(geo,m0); m.position.set(x,y,z);
+  m.receiveShadow=true; m.castShadow=!m0.emissive?.getHex()&&!(geo.parameters?.radius<.05);
+  p.add(m); return m;
+};
+
+// БЫСТРЫЕ ЧЁТКИЕ ТЕКСТУРЫ (БЕЗ МЕРЦАНИЯ И ТЯЖЁЛЫХ РАСЧЁТОВ НА СТАРТЕ)
+function prng(seed){let s=seed>>>0; return ()=>{s=(s+0x6D2B79F5)|0; let t=Math.imul(s^(s>>>15),1|s); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296;};}
+const maxAniso=Math.min(8,R.capabilities.getMaxAnisotropy());
+function tex(base,kind,seed=1){
+  const k=document.createElement('canvas'); k.width=k.height=512;
+  const g=k.getContext('2d'), r=prng(seed);
+  const fill=(c,x,y,w,h)=>{g.fillStyle=c; g.fillRect(x,y,w,h);};
+  const blob=(x,y,s,c,a=.2)=>{const q=g.createRadialGradient(x,y,0,x,y,s); q.addColorStop(0,c); q.addColorStop(1,'rgba(0,0,0,0)'); g.save(); g.globalAlpha=a; g.fillStyle=q; g.fillRect(x-s,y-s,s*2,s*2); g.restore();};
+  const line=(c,w,x,y,x2,y2)=>{g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo((x+x2)/2,(y+y2)/2+r()*8-4,x2,y2); g.stroke();};
+  fill(base,0,0,512,512);
+
+  if(kind==='parquet'){
+    const tones=['#b8824c','#a7703c','#c38d57','#9d6837','#b27b46'];
+    for(let row=0;row<8;row++){
+      const y=row*64, off=(row%2)*128+(row%3)*42;
+      for(let x=-256;x<512;x+=256){
+        const px=x+(off%256);
+        fill(tones[(r()*tones.length)|0],px,y,256,64);
+        for(let i=0;i<10;i++) line(r()<.65?'rgba(62,32,12,.22)':'rgba(248,210,160,.14)',1+r()*1.6,px,y+5+r()*54,px+256,y+5+r()*54);
+        fill('#4b2b12',px,y,256,3); fill('rgba(255,232,195,.22)',px,y+3,256,2);
+        fill('#4b2b12',px,y,3,64);
+      }
+    }
+  }
+  else if(kind==='plaster'){
+    for(let i=0;i<110;i++) blob(r()*512,r()*512,24+r()*70,r()<.5?'#fff8ec':'#c4b094',.16);
+    for(let x=0;x<512;x+=64){fill('rgba(155,126,95,.07)',x,0,16,512); fill('rgba(255,250,240,.08)',x+16,0,5,512);}
+  }
+  else if(kind==='tile'){
+    for(let y=0;y<4;y++) for(let x=0;x<4;x++){
+      const px=x*128, py=y*128, v=42+((x+y)%2)*8+(r()*7|0);
+      fill(`rgb(${v},${v+9},${v+19})`,px+4,py+4,120,120);
+      g.strokeStyle='rgba(150,185,225,.15)'; g.lineWidth=2; g.strokeRect(px+7,py+7,114,114);
+      fill('#121822',px,py,128,4); fill('#121822',px,py,4,128);
+    }
+    for(let i=0;i<50;i++) blob(r()*512,r()*512,18+r()*45,r()<.5?'#6a82a0':'#111722',.12);
+  }
+  else if(kind==='panel'){
+    for(let y=0;y<512;y+=128) for(let x=0;x<512;x+=256){
+      const d=r()*8-4;
+      fill(`rgb(${32+d|0},${44+d|0},${62+d|0})`,x+3,y+3,250,122);
+      fill('rgba(150,190,235,.12)',x+3,y+3,250,2);
+      fill('#0f1622',x,y,256,3); fill('#0f1622',x,y,3,128);
+      for(const [bx,by] of [[14,14],[242,14],[14,114],[242,114]]) blob(x+bx,y+by,4,'#73859c',.75);
+    }
+  }
+  else if(kind==='ceiling'){
+    for(let y=0;y<2;y++) for(let x=0;x<2;x++){
+      const px=x*256, py=y*256;
+      fill('#dcd4c8',px,py,256,7); fill('#dcd4c8',px,py,7,256);
+      g.strokeStyle='#cfc6b8'; g.lineWidth=6; g.strokeRect(px+26,py+26,204,204);
+      fill('#f6f3ee',px+30,py+30,196,196);
+    }
+  }
+  else if(kind==='door'){
+    const shades=['#4d2416','#421d11','#572a1a','#3c1a0f'];
+    for(let x=0;x<512;x+=64){
+      fill(shades[(x/64)%4],x,0,64,512);
+      for(let i=0;i<16;i++) line(r()<.65?'rgba(20,7,3,.36)':'rgba(150,82,46,.18)',1+r()*2,x+3+r()*58,0,x+3+r()*58,512);
+      fill('#210c06',x,0,3,512);
+    }
+  }
+  else if(kind==='rug'){
+    g.strokeStyle='#d4a64a'; g.lineWidth=18; g.strokeRect(24,24,464,464);
+    g.strokeStyle='#f3dfb0'; g.lineWidth=6; g.strokeRect(46,46,420,420);
+    g.strokeStyle='#541219'; g.lineWidth=10; g.strokeRect(64,64,384,384);
+    for(let i=0;i<512;i+=8){fill('rgba(0,0,0,.08)',0,i,512,2); fill('rgba(255,255,255,.04)',i,0,2,512);}
+    g.save(); g.translate(256,256); g.rotate(Math.PI/4);
+    g.strokeStyle='#d4a64a'; g.lineWidth=10; g.strokeRect(-72,-72,144,144); fill('#5a141b',-56,-56,112,112); g.restore();
+  }
+  else if(kind==='brick'){
+    const cols=['#9e4c38','#8c3f2e','#a85741','#7e3929','#954835'];
+    fill('#bfb3a4',0,0,512,512);
+    for(let row=0;row<8;row++){
+      const y=row*64, off=(row%2)*64;
+      for(let x=-128;x<640;x+=128){
+        fill(cols[(r()*cols.length)|0],x+off+4,y+4,120,56);
+        fill('rgba(255,220,190,.16)',x+off+4,y+4,120,4);
+        fill('rgba(20,8,4,.26)',x+off+4,y+55,120,5);
+      }
+    }
+  }
+  else if(kind==='crate'){
+    for(let y=0;y<512;y+=64){fill(r()<.5?'#a57744':'#8f6335',0,y,512,64); fill('#3b210d',0,y,512,4);}
+    g.strokeStyle='#7a5027'; g.lineWidth=40; g.strokeRect(20,20,472,472);
+    g.strokeStyle='#865a2e'; g.lineWidth=34; g.beginPath(); g.moveTo(26,26); g.lineTo(486,486); g.stroke();
+  }
+  else if(kind==='metal'){
+    for(let y=0;y<512;y+=256) for(let x=0;x<512;x+=256){
+      fill(r()<.5?'#646f7d':'#57616e',x+3,y+3,250,250);
+      fill('rgba(255,255,255,.22)',x+3,y+3,250,4); fill('rgba(255,255,255,.15)',x+3,y+3,4,250);
+      fill('rgba(0,0,0,.42)',x,y+250,256,6); fill('rgba(0,0,0,.42)',x+250,y,6,256);
+      for(const a of [22,234]) for(const b of [22,234]){blob(x+a+2,y+b+3,9,'#0a0d12',.75); blob(x+a,y+b,7,'#a0acb9',.9);}
+    }
+    for(let i=0;i<26;i++){blob(r()*512,r()*512,12+r()*30,'#8c4a22',.35); const x=r()*512,y=r()*512; line('rgba(255,255,255,.22)',1,x,y,x+r()*70-35,y+r()*30-15);}
+  }
+  else if(kind==='rust'){
+    for(let i=0;i<90;i++) blob(r()*512,r()*512,14+r()*45,r()<.5?'#a85224':'#3a1b12',.35);
+  }
+  else if(kind==='snow'){
+    for(let i=0;i<90;i++) blob(r()*512,r()*512,24+r()*75,r()<.5?'#ffffff':'#bfd5f0',.22);
+    for(let i=0;i<1800;i++) fill('rgba(255,255,255,.45)',r()*512,r()*512,2,2);
+  }
+  else if(kind==='rock'){
+    for(let i=0;i<85;i++) blob(r()*512,r()*512,18+r()*60,r()<.5?'#7d8b9f':'#3b4452',.3);
+    for(let i=0;i<40;i++){const x=r()*512,y=r()*512; line('rgba(18,22,30,.45)',2,x,y,x+r()*120-60,y+r()*120-60);}
+  }
+  else if(kind==='bark'){
+    for(let i=0;i<130;i++) fill(r()<.5?'#362216':'#62442f',r()*512,0,4+r()*12,512);
+    for(let i=0;i<60;i++){const x=r()*512,y=r()*512; line('rgba(18,9,4,.48)',2,x,y,x+r()*12-6,y+50+r()*70);}
+  }
+  else if(kind==='pine'){
+    for(let i=0;i<9000;i++){const x=r()*512,y=r()*512; line(r()<.45?'#2a754c':r()<.75?'#133d27':'#3d8c5e',1.8,x,y,x+r()*10-5,y+8+r()*8);}
+  }
+  else if(kind==='paper'){
+    for(let i=-512;i<512;i+=96) line('rgba(255,255,255,.35)',16,i,0,i+512,512);
+    for(let i=0;i<45;i++) blob(r()*512,r()*512,6+r()*8,'#ffffff',.45);
+  }
+  else if(kind==='fur'){
+    for(let i=0;i<11000;i++){const x=r()*512,y=r()*512; line(r()<.5?'rgba(0,0,0,.17)':'rgba(255,255,255,.22)',1.4,x,y,x+r()*6-3,y+9);}
+  }
+
+  for(let i=0;i<4500;i++) fill(r()<.5?'rgba(0,0,0,.04)':'rgba(255,255,255,.04)',r()*512,r()*512,2,2);
+  const t=new T.CanvasTexture(k);
+  t.wrapS=t.wrapT=T.RepeatWrapping; t.colorSpace=T.SRGBColorSpace;
+  t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=maxAniso;
+  return t;
+}
+const mat=(c,k,seed=1,o={})=>{const t=tex(c,k,seed); return M(0xffffff,{map:t,bumpMap:t,bumpScale:.024,...o});};
+
+// РАЗДЕЛЬНЫЕ ТЕКСТУРЫ: ПОЛ, СТЕНЫ, ПОТОЛОК, ДВЕРИ, КАРТЫ
+const floorMat=mat('#b8824c','parquet',11,{roughness:.62});
+const modesFloorMat=mat('#2a3240','tile',12,{roughness:.55});
+const wallMat=mat('#e5d8c5','plaster',13,{roughness:.88,bumpScale:.014});
+const modesWallMat=mat('#1e293b','panel',14,{roughness:.65,metalness:.12});
+const ceilMat=mat('#f2eee8','ceiling',15,{roughness:.86,bumpScale:.016});
+const doorMat=mat('#4b2316','door',16,{roughness:.52,bumpScale:.028});
+const rugMat=mat('#7d1f28','rug',17,{roughness:.92,bumpScale:.016});
+const brick=mat('#9c4c38','brick',18,{roughness:.88,bumpScale:.032});
+const snow=mat('#e6f0fb','snow',19,{roughness:.78,bumpScale:.015});
+const metal=mat('#5d6774','metal',20,{roughness:.44,metalness:.48});
+const rust=mat('#7d3e24','rust',21,{roughness:.68,metalness:.28});
+const wood=mat('#9c6f3e','crate',22,{roughness:.74});
+const bark=mat('#4a3222','bark',23,{roughness:.92,bumpScale:.035});
+const rock=mat('#606c7d','rock',24,{roughness:.9,bumpScale:.035});
+const pine=mat('#1b5236','pine',25,{roughness:.88,bumpScale:.025});
+const furT=tex('#dedede','fur',26);
+
+const brass=M(0xd4a448,{roughness:.26,metalness:.85});
+const gold=M(0xe7c04a,{roughness:.3,metalness:.65});
+const darkIron=M(0x1f242d,{roughness:.42,metalness:.72});
+const trimWood=M(0x3a1c11,{roughness:.52});
+const beamWood=M(0x4c2918,{roughness:.65});
+const meat=M(0x8a0a14,{side:T.DoubleSide,roughness:.35});
+const dark=M(0x161a24,{roughness:.38,metalness:.45});
+
+const solids=[], buttons=[];
+function addSolid(minX,minY,minZ,maxX,maxY,maxZ){solids.push(new T.Box3(V(minX,minY,minZ),V(maxX,maxY,maxZ)));}
+function box(x,y,z,w,h,d,m,uvScale=2){
+  const big=Math.max(w,d)>=8, geo=new RB(w,h,d,3,big?.01:.07), p=geo.attributes.position, n=geo.attributes.normal, uv=geo.attributes.uv;
+  for(let i=0;i<p.count;i++){
+    const a=Math.abs(n.getX(i)), b=Math.abs(n.getY(i)), c=Math.abs(n.getZ(i)), side=a>b&&a>c, top=b>=a&&b>c;
+    uv.setXY(i,(side?p.getZ(i)+z:p.getX(i)+x)/uvScale,(top?p.getZ(i)+z:p.getY(i)+y)/uvScale);
+  }
+  const o=add(geo,m,x,y,z); o.castShadow=!big; solids.push(new T.Box3().setFromObject(o)); return o;
+}
+function sign(text,x,y,z,w,fancy){
+  const k=document.createElement('canvas'); k.width=512; k.height=256;
+  const t=new T.CanvasTexture(k); t.colorSpace=T.SRGBColorSpace; t.anisotropy=maxAniso;
+  const o=add(new T.PlaneGeometry(w,w/2),new T.MeshBasicMaterial({map:t,toneMapped:false}),x,y,z);
+  o.castShadow=false;
+  o.text=s=>{
+    const g=k.getContext('2d');
+    if(fancy){
+      const q=g.createLinearGradient(0,0,0,256); q.addColorStop(0,'#0f5a35'); q.addColorStop(1,'#07281a'); g.fillStyle=q; g.fillRect(0,0,512,256);
+      g.strokeStyle='#e6c35c'; g.lineWidth=8; g.strokeRect(10,10,492,236); g.lineWidth=2; g.strokeRect(24,24,464,208);
+      g.fillStyle='#ffffff66'; const sr=prng(77); for(let i=0;i<50;i++) g.fillRect(34+sr()*440,34+sr()*190,3,3);
+      g.fillStyle='#ffe9a8';
+    } else {
+      const gr=g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#0e1b30'); gr.addColorStop(1,'#09111f');
+      g.fillStyle=gr; g.fillRect(0,0,512,256);
+      g.strokeStyle='#39d99a'; g.lineWidth=6; g.strokeRect(10,10,492,236);
+      g.fillStyle='#9bffcb';
+    }
+    g.textAlign='center'; g.textBaseline='middle'; g.font=`bold ${s.length<2?148:42}px monospace`;
+    s.split('\n').forEach((l,i,a)=>g.fillText(l,256,128+(i-(a.length-1)/2)*54)); t.needsUpdate=true;
+  };
+  o.text(text); return o;
+}
+const ac=new (window.AudioContext||window.webkitAudioContext)();
+function sfx(f,to,d,type='square',vol=.2){
+  try{
+    ac.resume(); const o=ac.createOscillator(), a=ac.createGain(), t=ac.currentTime;
+    o.type=type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);
+    a.gain.setValueAtTime(vol,t); a.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(a).connect(ac.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+function button(label,x,y,z,w,fn){
+  add(new RB(w+.08,.36,.05,3,.02),darkIron,x,y,z-.06);
+  const o=add(new RB(w,.28,.1,3,.045),M(0xe0323e,{roughness:.26,emissive:0x400406}),x,y,z);
+  const l=sign(label,x,y,z,w*.88); o.add(l); l.position.set(0,0,.056);
+  buttons.push({box:new T.Box3().setFromObject(o),fn,o,z,t:0,p:0});
+}
+
+// ЛОББИ И КОМНАТА РЕЖИМОВ (ЧИСТАЯ ГЕОМЕТРИЯ БЕЗ ПЕРЕКРЫТИЙ И МИГАНИЙ)
+box(0,-.5,0,10,1,10,floorMat,2.2);
+box(0,4.5,0,10,1,10,ceilMat,2.5);
+box(-5.5,2,0,1,4,10,wallMat,2.4);
+box(5.5,2,0,1,4,10,wallMat,2.4);
+box(0,2,5.5,10,4,1,wallMat,2.4);
+// Перегородка: разделена на 2 половины по толщине (0.5 со стороны лобби + 0.5 со стороны комнаты режимов -> 0 наложений!)
+box(-3,2,-5.25,4,4,.5,wallMat,2.4); box(3,2,-5.25,4,4,.5,wallMat,2.4); box(0,3.5,-5.25,2,1,.5,wallMat,2.4);
+box(-2.5,2,-5.75,3,4,.5,modesWallMat,2.5); box(2.5,2,-5.75,3,4,.5,modesWallMat,2.5); box(0,3.5,-5.75,2,1,.5,modesWallMat,2.5);
+// Комната режимов
+box(0,-.5,-9.5,8,1,9,modesFloorMat,2);
+box(0,4.5,-9.5,8,1,9,ceilMat,2.5);
+box(-4.5,2,-9.5,1,4,9,modesWallMat,2.5);
+box(4.5,2,-9.5,1,4,9,modesWallMat,2.5);
+box(0,2,-14,8,4,1,modesWallMat,2.5);
+
+// Плинтусы и карнизы (без пересечений в углах)
+for(const [x,z,w,d] of [[-4.96,0,.08,9.84],[4.96,0,.08,9.84],[0,4.96,9.84,.08],[-3.06,-4.96,3.72,.08],[3.06,-4.96,3.72,.08]]){
+  add(new T.BoxGeometry(w,.15,d),trimWood,x,.075,z);
+  add(new T.BoxGeometry(w,.11,d),trimWood,x,3.945,z);
+}
+for(const [x,z,w,d] of [[-3.96,-9.75,.08,7.34],[3.96,-9.75,.08,7.34],[0,-13.46,7.84,.08]]){
+  add(new T.BoxGeometry(w,.13,d),darkIron,x,.065,z);
+  add(new T.BoxGeometry(w,.09,d),darkIron,x,3.955,z);
+}
+
+// Ковёр в центре лобби (поднят на 0.02м и твёрдый, без z-fighting)
+const rug=add(new T.BoxGeometry(4.4,.024,3.6),rugMat,0,.012,.5); rug.castShadow=false;
+
+// ДВЕРНАЯ КОРОБКА + ИНТЕРАКТИВНЫЕ РАСПАШНЫЕ ДВЕРИ (ОТДЕЛЬНАЯ ТЕКСТУРА ТЁМНОГО ДЕРЕВА)
+// Откосы внутри проёма и резные наличники с обеих сторон
+add(new T.BoxGeometry(.05,2.96,1.0),doorMat,-.975,1.48,-5.5);
+add(new T.BoxGeometry(.05,2.96,1.0),doorMat,.975,1.48,-5.5);
+add(new T.BoxGeometry(1.9, .05,1.0),doorMat,0,2.975,-5.5);
+for(const sz of [-4.955,-6.045]){
+  add(new RB(.18,3.06,.08,2,.015),doorMat,-1.08,1.53,sz);
+  add(new RB(.18,3.06,.08,2,.015),doorMat,1.08,1.53,sz);
+  add(new RB(2.36,.18,.09,2,.015),doorMat,0,3.07,sz);
+  add(new RB(2.48,.06,.13,2,.01),trimWood,0,3.18,sz);
+}
+const thr=add(new T.BoxGeometry(1.92,.018,1.02),darkIron,0,.009,-5.5); thr.castShadow=false;
+
+const doors=[]; let lastP=null;
+for(const [hx,dir] of [[-.94,1],[.94,-1]]){
+  const p=new T.Group(); p.position.set(hx,1.47,-5.5); S.add(p);
+  // Основное полотно двери (оставлен чистый зазор в центре, чтобы створки не мерцали)
+  add(new RB(.92,2.88,.08,3,.015),doorMat,dir*.46,0,0,p);
+  // Объёмные филёнки с обеих сторон двери (с чистым вылетом, без наложений)
+  for(const side of [-1,1]){
+    for(const py of [-.68,.62]){
+      add(new RB(.62,1.04,.02,2,.008),trimWood,dir*.46,py,side*.045,p);
+      add(new RB(.48,.88,.018,2,.006),doorMat,dir*.46,py,side*.058,p);
+    }
+    // Латунные ручки с обеих сторон
+    add(new RB(.06,.22,.016,2,.005),brass,dir*.80,-.08,side*.046,p);
+    add(new T.CylinderGeometry(.014,.014,.065,10),brass,dir*.80,-.03,side*.075,p).rotation.x=Math.PI/2;
+    add(new RB(.13,.026,.026,2,.01),brass,dir*.75,-.03,side*.105,p);
+  }
+  // Петли
+  for(const hy of [-.98,0,.98]) add(new T.CylinderGeometry(.022,.022,.12,10),darkIron,0,hy,0,p);
+  doors.push({p,dir,th:0,w:0});
+}
+
+// Вывеска над дверью
+add(new RB(1.66,.86,.05,2,.02),darkIron,0,3.58,-4.96);
+sign('С НОВЫМ ГОДОМ!\nРЕЖИМЫ - ПРЯМО',0,3.58,-4.92,1.56,1);
+
+// ПОТОЛОЧНОЕ ОСВЕЩЕНИЕ (ЧИСТОЕ, РАССЕЯННОЕ, БЕЗ ПЛАСТИНОК И КОНУСОВ)
+for(const z of [-2.5,0,2.5]) add(new T.BoxGeometry(9.8,.14,.2),beamWood,0,3.93,z);
+for(const x of [-2.5,2.5]) add(new T.BoxGeometry(.2,.14,9.8),beamWood,x,3.93,0);
+// Центральная люстра в лобби
+{
+  const ch=new T.Group(); ch.position.set(0,4,0); S.add(ch);
+  add(new T.CylinderGeometry(.28,.22,.07,20),darkIron,0,-.035,0,ch);
+  add(new T.CylinderGeometry(.03,.03,.28,12),brass,0,-.19,0,ch);
+  add(new T.TorusGeometry(.48,.032,12,28),darkIron,0,-.34,0,ch).rotation.x=Math.PI/2;
+  const lampDiff=M(0xfff5e0,{emissive:0xffe4b8,emissiveIntensity:1.7,roughness:.25});
+  add(new T.SphereGeometry(.14,16,12),lampDiff,0,-.34,0,ch);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3, cx=Math.cos(a)*.48, cz=Math.sin(a)*.48;
+    add(new T.CylinderGeometry(.012,.012,.46,8),brass,cx*.5,-.34,cz*.5,ch).rotation.set(Math.PI/2,0,-a+Math.PI/2);
+    add(new T.SphereGeometry(.065,12,10),lampDiff,cx,-.29,cz,ch);
+  }
+}
+const spotDiff=M(0xfff6e8,{emissive:0xffebc8,emissiveIntensity:1.6,roughness:.25});
+for(const x of [-3.2,3.2]) for(const z of [-3.2,3.2]){
+  add(new T.CylinderGeometry(.20,.22,.04,18),darkIron,x,3.98,z);
+  add(new T.CylinderGeometry(.15,.15,.03,16),spotDiff,x,3.955,z);
+}
+// Рассеянный потолочный свет в лобби (мягкое затухание)
+const lobbyLight1=new T.PointLight(0xfff1dc,18,22,1.25); lobbyLight1.position.set(0,3.45,.4); S.add(lobbyLight1);
+const lobbyLight2=new T.PointLight(0xffe9cc,10,18,1.3); lobbyLight2.position.set(2.8,3.45,-2.6); S.add(lobbyLight2);
+
+// LED-панели на потолке комнаты режимов (аккуратные светильники без висящих пластинок)
+const ledDiff=M(0xeaf5ff,{emissive:0xd4ebff,emissiveIntensity:1.75,roughness:.2});
+for(const z of [-7.2,-9.6,-12.0]){
+  add(new RB(3.4,.07,.50,2,.015),darkIron,0,3.96,z);
+  add(new T.BoxGeometry(3.16,.024,.34),ledDiff,0,3.92,z);
+}
+const cool1=new T.PointLight(0xdceeff,16,18,1.25); cool1.position.set(0,3.45,-7.6); S.add(cool1);
+const cool2=new T.PointLight(0xdceeff,16,18,1.25); cool2.position.set(0,3.45,-11.8); S.add(cool2);
+
+// ЁЛКА (С ТВЁРДЫМИ КОЛЛИЗИЯМИ ПО ЯРУСАМ), ГИРЛЯНДЫ, КАМИН
+box(-3.5,.3,-3.5,.3,.6,.3,bark);
+[0,1,2].forEach(i=>{
+  const r=.95-i*.22, y=.95+i*.55;
+  add(new T.ConeGeometry(r,.95,14),pine,-3.5,y,-3.5);
+  const b=r*.68; addSolid(-3.5-b,y-.44,-3.5-b,-3.5+b,y+.35,-3.5+b);
+});
+const bulbs=[0xff3344,0xffcc22,0x33aaff].map(c=>M(c,{emissive:c,roughness:.25})), bulb=new T.OctahedronGeometry(.028).scale(1,1.7,1);
+for(let i=0;i<36;i++){const y=.62+i*.046, r=.95-(y-.62)*.42; add(bulb,bulbs[i%3],-3.5+Math.cos(i*1.1)*r,y,-3.5+Math.sin(i*1.1)*r);}
+for(const z of [-4.90,4.90]){
+  const pts=[]; for(let i=0;i<=40;i++){const y=3.26-.18*Math.sin((i%8)/8*Math.PI); pts.push(V(-4.85+i*.242,y,z)); if(i%2) add(bulb,bulbs[i%3],-4.85+i*.242,y-.05,z);}
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),100,.007,5),M(0x0f3a1c),0,0,0);
+}
+add(new T.OctahedronGeometry(.16),M(0xffe066,{emissive:0xffb822,emissiveIntensity:1.6}),-3.5,2.62,-3.5);
+
+// ПОДАРКИ С ФИЗИКОЙ И ТВЁРДЫМИ КОЛЛИЗИЯМИ (БЕЗ МИГАЮЩИХ ЛЕНТ)
+const picks=[];
+function gift(x,z,s,c,seed){
+  const g=new T.Group(); g.position.set(x,s/2,z); S.add(g);
+  add(new RB(s,s,s,3,s*.06),mat(c,'paper',seed,{roughness:.38,bumpScale:.01}),0,0,0,g);
+  // Разные габариты лент (s*1.022 и s*1.034) -> 0 наложения и 0 мерцания!
+  add(new RB(s*.16,s*1.022,s*1.022,2,.008),gold,0,0,0,g);
+  add(new RB(s*1.034,s*1.034,s*.16,2,.008),gold,0,0,0,g);
+  for(const k of [-1,1]) add(new T.TorusGeometry(s*.11,s*.033,8,16),gold,k*s*.1,s*.59,0,g).rotation.z=k*.7;
+  add(new T.SphereGeometry(s*.058,10,8),gold,0,s*.54,0,g);
+  picks.push({m:g,home:g.position.clone(),v:V(),av:V(),t:0,s,held:null,box:new T.Box3()});
+}
+[[ -2.5,-3.9,.4,'#d62f3a',31],[-3.9,-2.4,.55,'#2f80ed',32],[-2.7,-2.7,.3,'#27ae60',33],[3,-4,.45,'#9b51e0',34],[4.2,-1.8,.5,'#f2c94c',35],[1.6,3.6,.35,'#ec6fa8',36],[-3.8,3.6,.5,'#e67e22',37],[2.2,-1.2,.3,'#2ec4b6',38]].forEach(a=>gift(...a));
+box(3.8,.5,-3,1,1,1,wood,1);
+
+// Камин (твёрдый корпус + дымоход + полка)
+box(-4.8,.6,1,.4,1.2,1.6,brick,1.6);
+box(-4.83,2.6,1,.34,2.8,1.14,brick,1.6);
+box(-4.74,1.25,1,.54,.1,1.8,doorMat,1.5);
+add(new T.BoxGeometry(.05,.72,1.02),M(0x100b0c,{roughness:1}),-4.58,.38,1);
+for(const [dz,ry] of [[.85,.35],[1.12,-.3],[1.0,.05]]) add(new T.CylinderGeometry(.055,.065,.52,8),bark,-4.52,.14,dz).rotation.set(Math.PI/2,0,ry);
+const flames=[];
+for(const [z,h,c] of [[.72,.42,0xff7711],[1.0,.52,0xffaa22],[1.28,.40,0xff6611]]){
+  const f=add(new T.ConeGeometry(.12,h,8),M(c,{emissive:c,emissiveIntensity:1.7,roughness:.3}),-4.50,.18+h*.4,z);
+  flames.push({m:f,base:f.position.y,h});
+}
+const fire=new T.PointLight(0xff9444,10,12,1.4); fire.position.set(-3.8,1.15,1); S.add(fire);
+
+// КАРТЫ (КАЖДЫЙ ОБЪЕКТ ТВЁРДЫЙ, ОТ ВСЕГО МОЖНО ОТТАЛКИВАТЬСЯ)
+const maps=[{x:40,bg:0x0b1630,name:'ЛЕС'},{x:-40,bg:0x1a0e10,name:'ФАБРИКА'}];
+box(40,-.5,0,18,1,18,snow,3);
+for(const [x,z,w,d] of [[-9.5,0,1,18],[9.5,0,1,18],[0,-9.5,18,1],[0,9.5,18,1]]){
+  box(40+x,2.5,z,w,5,d,rock,3);
+  box(-40+x,2.5,z,w,5,d,brick,2.5);
+}
+// Деревья в лесу (стволы + твёрдые ветки/ярусы хвои для лазанья!)
+for(const [x,z] of [[-6,-5],[-2,-2],[3,-6],[6,-1],[-5,2],[5,4],[1,0],[-1,-7]]){
+  add(new T.CylinderGeometry(.22,.44,4,12),bark,40+x,2,z);
+  addSolid(40+x-.34,0,z-.34,40+x+.34,4,z+.34);
+  for(let i=0;i<4;i++){
+    const r=1.5-i*.3, h=2.7+i*.65;
+    add(new T.ConeGeometry(r,1.2,14),pine,40+x,h,z);
+    add(new T.ConeGeometry(r*.48,.56,14),snow,40+x,h+.34,z);
+    const b=r*.68; addSolid(40+x-b,h-.55,z-b,40+x+b,h+.22,z+b);
+  }
+}
+// Сугробы (твёрдые!)
+for(const [x,z,r] of [[-7,6,1.6],[7,7,2],[-3,-8,1.4],[8,-7,1.8],[2,3,1]]){
+  add(new T.SphereGeometry(r,20,12),snow,40+x,0,z).scale.y=.22;
+  const b=r*.72; addSolid(40+x-b,0,z-b,40+x+b,r*.2,z+b);
+}
+box(36,1.2,-3.5,4,.3,.5,bark); box(44.5,1.8,-3.5,3,.3,.5,bark);
+box(40,.35,-4,1.6,.7,1.2,rock); box(47,.6,2,2,1.2,2,rock); box(33,.5,-7,2.5,1,2,rock);
+add(new T.SphereGeometry(1.1,20,16),new T.MeshBasicMaterial({color:0xfff6d5,fog:false}),48,14,-18).castShadow=false;
+const sg=new T.BufferGeometry(), sp=new Float32Array(1800);
+for(let i=0;i<1800;i+=3) sp.set([31+Math.random()*18,Math.random()*6,Math.random()*18-9],i);
+sg.setAttribute('position',new T.BufferAttribute(sp,3)); S.add(new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.038})));
+
+// Фабрика (все объекты твёрдые + потолочные светильники без конусов)
+box(-40,-.5,0,18,1,18,metal,2.4); box(-40,5.5,0,18,1,18,brick,2.8);
+for(const [x,z] of [[-5,-4],[5,-4],[-5,3],[5,3]]) box(-40+x,2.5,z,.8,5,.8,metal,2);
+box(-40,1.7,-6,12,.25,1.4,metal); box(-33,3,1,3,.25,4,metal); box(-40,3.8,1,18,.25,.25,metal);
+for(const [x,y,z,s] of [[-2,.5,-2,1],[-1,.35,-1,.7],[2.5,.6,0,1.2],[2.5,1.55,0,.7],[-6,.75,-1,1.5],[6,.5,-7,1]]) box(-40+x,y,z,s,s,s,wood,s);
+for(const [x,z] of [[-7,4],[-6.2,4.5],[7,-4],[6.5,3],[1,-5]]){
+  add(new T.CylinderGeometry(.42,.42,1.1,20),rust,-40+x,.55,z);
+  for(const y of [.2,.55,.9]) add(new T.TorusGeometry(.43,.03,8,24),darkIron,-40+x,y,z).rotation.x=Math.PI/2;
+  addSolid(-40.42+x,0,z-.42,-39.58+x,1.1,z+.42);
+}
+const facBulbMat=M(0xffb566,{emissive:0xff7733,emissiveIntensity:1.9});
+for(const [fx,fz] of [[-44,-3],[-36,-3],[-44,3],[-36,3]]){
+  add(new T.CylinderGeometry(.03,.03,.65,8),darkIron,fx,4.68,fz);
+  add(new T.ConeGeometry(.42,.24,16),darkIron,fx,4.3,fz);
+  add(new T.SphereGeometry(.11,12,8),facBulbMat,fx,4.16,fz);
+}
+const facL1=new T.PointLight(0xff6b44,20,20,1.25); facL1.position.set(-44,3.8,-2); S.add(facL1);
+const facL2=new T.PointLight(0xffb078,18,20,1.25); facL2.position.set(-36,3.8,2); S.add(facL2);
+
+// ЦЕЛЬНЫЕ БЕСШОВНЫЕ РУКИ (ОДИН СПЛОШНОЙ МЕШ ОТ ПЛЕЧА ДО ПАЛЬЦЕВ)
+let blood=true, sc=1, mode='lobby', map=0, count=1, stun=0, grabber=null, time=0, turned=false;
+const bots=[], enemies=[], drops=[], gore=[], v=V();
+const N_ARM=16, N_HAND=8, NR=N_ARM+N_HAND, NS=12;
+const clawGeo=new T.ConeGeometry(.012,.052,8).rotateX(-Math.PI/2);
+
+function armGeo(){
+  const g=new T.BufferGeometry(), n=(NR+1)*(NS+1), uv=new Float32Array(n*2), ix=[];
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));
+  for(let i=0;i<=NR;i++) for(let j=0;j<=NS;j++){
+    uv.set([j/NS*2,i/NR*3.2],(i*(NS+1)+j)*2);
+    if(i<NR&&j<NS){const a=i*(NS+1)+j, b=a+NS+1; ix.push(a,b,a+1,b,b+1,a+1);}
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2)); g.setIndex(ix); return g;
+}
+
+const _pts=Array.from({length:N_ARM+1},()=>V()), _tgs=Array.from({length:N_ARM+1},()=>V());
+const _rts=Array.from({length:N_ARM+1},()=>V()), _ups=Array.from({length:N_ARM+1},()=>V());
+const _qTmp=new T.Quaternion(), _hFwd=V(), _hRight=V(), _hUp=V(), _proj=V(), _ctl=V(), _cur=V(), _dir=V(), _uDir=V(), _rTmp=V();
+
+function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign){
+  const pos=g.attributes.position;
+  _hFwd.set(0,0,-1).applyQuaternion(handQuat).normalize();
+  _hRight.set(1,0,0).applyQuaternion(handQuat).normalize();
+  _hUp.set(0,1,0).applyQuaternion(handQuat).normalize();
+
+  // Запястье чуть позади центра ладони, чтобы центр ладони совпадал с реальной рукой в VR
+  const wrist=lost?el:palmPos.clone().addScaledVector(_hFwd,-.062*s);
+  if(lost) _ctl.lerpVectors(sh,el,.5);
+  else _ctl.copy(el).multiplyScalar(2).addScaledVector(sh,-.5).addScaledVector(wrist,-.5);
+
+  // 1. Точки и касательные вдоль руки (плечо -> локоть -> запястье)
+  for(let i=0;i<=N_ARM;i++){
+    const t=i/N_ARM, u=1-t;
+    _pts[i].set(0,0,0).addScaledVector(sh,u*u).addScaledVector(_ctl,2*u*t).addScaledVector(wrist,t*t);
+    _tgs[i].copy(_ctl).sub(sh).multiplyScalar(u).addScaledVector(_rTmp.copy(wrist).sub(_ctl),t);
+    if(_tgs[i].lengthSq()<1e-6) _tgs[i].set(0,-1,0); else _tgs[i].normalize();
+  }
+
+  // 2. Плавный перенос осей без скручивания (Parallel Transport)
+  const ref=Math.abs(_tgs[0].y)<.92?Y:_rTmp.set(1,0,0);
+  _rts[0].crossVectors(_tgs[0],ref).normalize();
+  _ups[0].crossVectors(_rts[0],_tgs[0]).normalize();
+  for(let i=1;i<=N_ARM;i++){
+    const dot=_tgs[i-1].dot(_tgs[i]);
+    if(dot>-.999){
+      _qTmp.setFromUnitVectors(_tgs[i-1],_tgs[i]);
+      _rts[i].copy(_rts[i-1]).applyQuaternion(_qTmp);
+    } else _rts[i].copy(_rts[i-1]);
+    _rts[i].addScaledVector(_tgs[i],-_rts[i].dot(_tgs[i])).normalize();
+    _ups[i].crossVectors(_rts[i],_tgs[i]).normalize();
+  }
+
+  // 3. Плавное докручивание предплечья под реальный поворот кисти
+  if(!lost){
+    _proj.copy(_hRight).addScaledVector(_tgs[N_ARM],-_hRight.dot(_tgs[N_ARM]));
+    if(_proj.lengthSq()>.04){
+      _proj.normalize();
+      const ang=Math.atan2(_proj.dot(_ups[N_ARM]),_proj.dot(_rts[N_ARM]));
+      for(let i=1;i<=N_ARM;i++){
+        const w=i/N_ARM, sm=w*w*(3-2*w), c=Math.cos(ang*sm), sn=Math.sin(ang*sm);
+        const rx=_rts[i].x, ry=_rts[i].y, rz=_rts[i].z, ux=_ups[i].x, uy=_ups[i].y, uz=_ups[i].z;
+        _rts[i].set(rx*c+ux*sn,ry*c+uy*sn,rz*c+uz*sn);
+        _ups[i].set(-rx*sn+ux*c,-ry*sn+uy*c,-rz*sn+uz*c);
+      }
+    }
+  }
+
+  // 4. Заполняем кольца руки (плечо -> запястье)
+  for(let i=0;i<=N_ARM;i++){
+    const t=i/N_ARM;
+    let r=(.057-.016*t+.004*Math.sin(t*Math.PI))*s;
+    if(i===0) r=.006*s;
+    else if(lost&&i===N_ARM) r=.005*s;
+    else if(lost&&i===N_ARM-1) r=.036*s;
+    const p=_pts[i], rt=_rts[i], up=_ups[i];
+    for(let j=0;j<=NS;j++){
+      const a=j/NS*6.2831853, ca=Math.cos(a)*r, sa=Math.sin(a)*r;
+      pos.setXYZ(i*(NS+1)+j,p.x+ca*rt.x+sa*up.x,p.y+ca*rt.y+sa*up.y,p.z+ca*rt.z+sa*up.z);
+    }
+  }
+
+  // 5. Плавное продолжение того же меша в цельную ладонь и сгибающиеся пальцы
+  const handRings=[
+    [.022,.048,.037,0.00,.14], // основание ладони
+    [.028,.061,.035,0.06,.30], // середина ладони + большой палец
+    [.028,.063,.033,0.16,.16], // костяшки
+    [.026,.057,.029,0.42,.00], // начало пальцев
+    [.024,.051,.025,0.78,.00], // середина пальцев
+    [.020,.043,.021,1.15,.00], // кончики
+    [.014,.029,.015,1.42,.00], // скругление
+    [.005,.004,.004,1.52,.00]  // закрытый торец
+  ];
+  _cur.copy(wrist);
+  let bend=0;
+  for(let k=1;k<=N_HAND;k++){
+    const ringIdx=N_ARM+k;
+    if(lost){
+      const p=_pts[N_ARM];
+      for(let j=0;j<=NS;j++) pos.setXYZ(ringIdx*(NS+1)+j,p.x,p.y,p.z);
+      continue;
+    }
+    const [step,rx0,ry0,bf,thumb]=handRings[k-1];
+    bend=bf*curl;
+    const cb=Math.cos(-bend), sb=Math.sin(-bend);
+    _dir.set(0,0,0).addScaledVector(_hFwd,cb).addScaledVector(_hUp,sb);
+    _uDir.set(0,0,0).addScaledVector(_hUp,cb).addScaledVector(_hFwd,-sb);
+    _cur.addScaledVector(_dir,step*s);
+    const rx=rx0*s, ry=ry0*s;
+    for(let j=0;j<=NS;j++){
+      const a=j/NS*6.2831853, ca=Math.cos(a), sa=Math.sin(a);
+      // Плавный выступ большого пальца со внутренней стороны ладони
+      const thSide=ca*(-sideSign);
+      const thBoost=(thumb>0&&thSide>.15)?(thSide-.15)*thumb*.058*s:0;
+      // Едва заметный рельеф костяшек/пальцев в едином меше
+      const ridge=(k>=4&&k<=6)?(1+.05*Math.cos(4*a)):1;
+      const ox=(ca*rx+Math.sign(ca||1)*thBoost)*ridge, oy=sa*ry*ridge;
+      pos.setXYZ(ringIdx*(NS+1)+j,_cur.x+ox*_hRight.x+oy*_uDir.x,_cur.y+ox*_hRight.y+oy*_uDir.y,_cur.z+ox*_hRight.z+oy*_uDir.z);
+    }
+  }
+
+  pos.needsUpdate=true;
+  g.computeVertexNormals();
+  // Сглаживаем нормали на шве UV (j=0 и j=NS), чтобы на руке не было полосы освещения
+  const nm=g.attributes.normal;
+  for(let i=0;i<=NR;i++){
+    const a=i*(NS+1), b=a+NS;
+    const nx=nm.getX(a)+nm.getX(b), ny=nm.getY(a)+nm.getY(b), nz=nm.getZ(a)+nm.getZ(b);
+    const l=Math.hypot(nx,ny,nz)||1;
+    nm.setXYZ(a,nx/l,ny/l,nz/l); nm.setXYZ(b,nx/l,ny/l,nz/l);
+  }
+  nm.needsUpdate=true;
+}
+
+function monkey(col,s=1,evil=false){
+  const g=new T.Group(); S.add(g); g.scale.setScalar(s);
+  const F=M(col,{map:furT,bumpMap:furT,bumpScale:.022,roughness:.92});
+  const K=M(evil?0x6a525e:0xf6c79a,{roughness:.55}), B=M(0x14090a,{roughness:.18}), W=M(0xffffff,{roughness:.3}), red=M(0xd62f3a,{map:furT,bumpMap:furT,bumpScale:.018,roughness:.9});
+  const torso=add(new T.SphereGeometry(.24,32,24),F,0,-.38,0,g); torso.scale.set(1,1.15,.85);
+  add(new T.CylinderGeometry(.11,.15,.16,16),F,0,-.15,0,g); // плавная шея без разрыва
+  const head=add(new T.SphereGeometry(.17,32,24),F,0,0,0,g);
+  const ball=(r,m,x,y,z,p=head)=>add(new T.SphereGeometry(r,16,12),m,x,y,z,p);
+  ball(.11,K,0,-.045,-.105).scale.set(1.2,.8,.8);
+  for(const x of [-1,1]){
+    ball(.045,evil?M(0xff2a00,{emissive:0xff2a00,emissiveIntensity:1.5}):W,x*.062,.045,-.14);
+    ball(.018,B,x*.052,.042,-.183); ball(.006,W,x*.046,.05,-.2);
+    add(new RB(.085,.02,.025,2,.009),B,x*.065,.105,-.15,head).rotation.z=x*(evil?.45:-.25);
+    ball(.075,F,x*.18,.02,0).scale.z=.4; ball(.045,K,x*.18,.02,-.025).scale.z=.4;
+    ball(.01,B,x*.02,-.03,-.193);
+    add(new RB(.022,evil?.05:.03,.012,2,.005),W,x*.014,-.092,-.19,head);
+    if(evil) add(new T.ConeGeometry(.04,.17,8),M(0xd8ccb0),x*.1,.19,0,head).rotation.z=-x*.5;
+  }
+  const mouth=ball(1,B,0,-.073,-.19); mouth.scale.set(.055,.008,.012);
+  if(!evil){
+    const h=new T.Group(); h.position.y=.14; h.rotation.z=-.3; head.add(h);
+    add(new T.TorusGeometry(.095,.025,8,20),W,0,0,0,h).rotation.x=Math.PI/2;
+    add(new T.ConeGeometry(.095,.2,16),red,0,.1,0,h); ball(.035,W,0,.21,0,h);
+    add(new T.TorusGeometry(.13,.04,10,24),red,0,-.16,0,g).rotation.x=Math.PI/2;
+  }
+  const arms=[-1,1].map(x=>{
+    const m=new T.Mesh(armGeo(),F); m.frustumCulled=false; m.castShadow=m.receiveShadow=true; S.add(m);
+    const hand=new T.Group(); S.add(hand);
+    if(evil){
+      for(const i of [-1,0,1]) add(clawGeo,B,i*.03,-.018,-.095,hand);
+    }
+    const stump=add(new T.SphereGeometry(.052,12,10),meat,0,0,0); stump.visible=false;
+    return {x,m,hand,stump,sh:V(),el:V(),lost:0,curl:.2};
+  });
+  g.rotation.order='YXZ'; return {g,head,torso,mouth,arms,s,F,cd:0,hits:[],vel:V(),th:0,hh:0};
+}
+
+function pose(m,to){
+  m.g.updateMatrixWorld();
+  m.arms.forEach((a,i)=>{
+    m.g.localToWorld(a.sh.set(a.x*.18,-.27,0));
+    const h=a.ext||to[i];
+    a.el.lerpVectors(a.sh,h,.5).add(V(a.x*.09,-.08,.04).applyQuaternion(m.g.quaternion).multiplyScalar(m.s));
+    a.hand.position.copy(h); a.hand.scale.setScalar(m.s); a.hand.visible=!a.lost;
+    if(a.lost<2) updateArm(a.m.geometry,a.sh,a.el,h,a.hand.quaternion,a.curl,a.lost,m.s,a.x);
+    a.m.visible=a.lost<2;
+    a.stump.visible=a.lost>0; a.stump.position.copy(a.lost>1?a.sh:a.el); a.ext=null;
+  });
+}
+
+// РАНЕНИЯ
+const drop=new T.SphereGeometry(.018,6,4), dropMat=M(0xb00010,{roughness:.25});
+function spray(p,n){if(!blood) return; for(let i=0;i<n;i++) drops.push({m:add(drop,dropMat,p.x,p.y,p.z),v:V(Math.random()-.5,Math.random(),Math.random()-.5).multiplyScalar(2.5),t:6});}
+function tear(m,i,level){
+  const a=m.arms[i]; if(a.lost>=level) return;
+  const g=armGeo(), o=new T.Mesh(g,m.F), h=a.hand.position, mid=a.el.clone().lerp(h,.5);
+  o.frustumCulled=false; o.castShadow=true; S.add(o);
+  if(level<2) updateArm(g,a.el,mid,h,a.hand.quaternion,a.curl,0,m.s,a.x);
+  else if(a.lost) updateArm(g,a.sh,a.sh.clone().lerp(a.el,.5),a.el,a.hand.quaternion,0,1,m.s,a.x);
+  else updateArm(g,a.sh,a.el,h,a.hand.quaternion,a.curl,0,m.s,a.x);
+  piece(a.el.clone(),[o],V(Math.random()-.5,1.5,Math.random()-.5));
+  a.lost=level; spray(level>1?a.sh:a.el,30); sfx(260,50,.25,'sawtooth',.35);
+}
+function piece(pos,parts,vel){
+  const g=new T.Group(); g.position.copy(pos); S.add(g); g.updateMatrixWorld();
+  for(const o of parts) g.attach(o);
+  drops.push({m:g,v:vel,t:12,solid:true,r:.14,spin:Math.random()*8-4});
+}
+function rip(b,kind,dir){
+  b.g.updateMatrixWorld(true);
+  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V()), gone=b.arms.flatMap(a=>[a.m,a.hand,a.stump]);
+  const arm=i=>{const a=b.arms[i]; return a.lost>1?[]:a.lost?[a.m]:[a.m,a.hand];};
+  const disc=(p,r)=>{const o=add(new T.CircleGeometry(r,32),meat,p.x,p.y,p.z); o.rotation.x=-Math.PI/2; return o;};
+  if(kind==='head'){
+    const neck=disc(V(c.x,c.y+.27,c.z),.1), under=disc(V(top.x,top.y-.155,top.z),.08);
+    piece(top,[b.head,under],dir.clone().setLength(2).setY(2.5));
+    piece(c,[...b.g.children,neck,...arm(0),...arm(1)],V(0,1,0));
+  } else {
+    const side=kind==='vert';
+    for(const s of [-1,1]){
+      const h=add(side?new T.SphereGeometry(.24,24,24,s*Math.PI/2,Math.PI):new T.SphereGeometry(.24,32,12,0,Math.PI*2,s>0?0:Math.PI/2,Math.PI/2),b.F,c.x,c.y,c.z);
+      h.scale.set(1,1.15,.85); h.quaternion.copy(b.g.quaternion);
+      const cap=add(new T.CircleGeometry(.24,32),meat,0,0,0,h); if(side) cap.rotation.y=Math.PI/2; else cap.rotation.x=-Math.PI/2;
+      const rest=side?arm(s<0?0:1):s>0?[...b.g.children.filter(o=>o!==b.torso),...arm(0),...arm(1)]:[];
+      piece(c,[h,...rest],side?V(s*1.8,1.5,0).applyQuaternion(b.g.quaternion):V(0,s>0?2.8:.3,0));
+    }
+    if(side) piece(top,[b.head],V(0,2.5,0));
+  }
+  S.remove(b.g,...gone); bots.splice(bots.indexOf(b),1);
+  for(const H of hands) H.held=H.pull=null;
+  spray(c,60); sfx(220,30,.4,'sawtooth',.4);
+}
+function hit(m,part,pw){
+  const r=part.geometry.parameters.radius, q=part.worldToLocal(pw.clone()).setLength(r), a=part.geometry.attributes.position, t=V();
+  for(let i=0;i<a.count;i++){t.fromBufferAttribute(a,i); const d=t.distanceTo(q)/(r*.55); if(d<1){t.multiplyScalar(1-.28*(1-d)); a.setXYZ(i,t.x,t.y,t.z);}}
+  a.needsUpdate=true; part.geometry.computeVertexNormals();
+  const old=m.hits.find(h=>h.part===part&&h.q.distanceTo(q)<r*.55);
+  spray(pw,old?18:5); sfx(140,50,.14,'sine',.6);
+  m.th++; if(part===m.head) m.hh++; if(m.hh>=3||m.th>=4) m.dead=true;
+  if(!old) return m.hits.push({part,q});
+  if(old.open) return; old.open=true;
+  const w=organs(part===m.head); w.position.copy(old.q).multiplyScalar(.73); w.quaternion.setFromUnitVectors(V(0,0,1),old.q.clone().normalize()); w.scale.setScalar(r/.24);
+  part.add(w); w.visible=blood; gore.push(w);
+}
+function organs(head){
+  const o=new T.Group(), bone=0xeee6d0, P=(geo,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(geo,M(c,{roughness:.3}),x,y,z,o); m.scale.set(sx,sy,sz); return m;};
+  P(new T.CircleGeometry(.1,20),0x3a0006,0,0,0);
+  if(head){
+    P(new T.IcosahedronGeometry(.065,2),0xe39aa6,0,0,.03,1.2,.9,.9); P(new T.TorusGeometry(.1,.012,6,20),bone,0,0,.012);
+    for(const x of [-.03,0,.03]) P(new T.TorusGeometry(.04,.006,6,14),0xd4808c,x,0,.07);
+    return o;
+  }
+  for(const x of [-1,1]) P(new T.SphereGeometry(.04,12,10),0xc84a58,x*.045,.012,.03,.8,1.3,.8);
+  P(new T.SphereGeometry(.026,12,10),0xa0121f,0,.02,.05,1,1.2,1);
+  P(new T.TorusKnotGeometry(.028,.01,48,6,2,3),0xe8808a,0,-.055,.035);
+  P(new T.CylinderGeometry(.009,.009,.2,8),bone,0,0,.004);
+  for(const y of [-.035,.015,.065]){const m=P(new T.TorusGeometry(.07,.007,6,18,Math.PI),bone,0,y,.02); m.rotation.x=Math.PI/2; m.scale.y=.45;}
+  return o;
+}
+
+// ИГРОК И ФИЗИКА КАК В GILLA VR / GORILLA TAG
+const me=monkey(0x9a6233); me.g.visible=false;
+const hands=[{},{}];
+const fl=new T.SpotLight(0xfff4dc,0,18,.48,.65,1.2); fl.target.position.set(0,0,-1); fl.add(fl.target); rig.add(fl);
+const head=()=>rig.localToWorld(cam.position.clone());
+for(const i of [0,1]){
+  const ray=R.xr.getController(i), space=R.xr.getControllerGrip(i); rig.add(ray,space);
+  ray.addEventListener('connected',e=>Object.assign(hands[e.data.handedness==='right'?1:0],{ray,space,src:e.data}));
+}
+const buzz=(H,str=.55,dur=55)=>H.src?.gamepad?.hapticActuators?.[0]?.pulse(str,dur);
+const inside=(p,b,r)=>p.x>b.min.x-r&&p.x<b.max.x+r&&p.y>b.min.y-r&&p.y<b.max.y+r&&p.z>b.min.z-r&&p.z<b.max.z+r;
+
+// Обновление хитбоксов подарков для коллизий с игроком и миром
+function updatePickBoxes(){
+  for(const k of picks){
+    const hs=k.s*.5, o=k.m.position;
+    k.box.min.set(o.x-hs,o.y-hs,o.z-hs);
+    k.box.max.set(o.x+hs,o.y+hs,o.z+hs);
+  }
+}
+
+// Пошаговый sweep с защитой от пролёта сквозь стены + выталкивание при касании
+function sweep(a,b,r,includePicks=false,ignorePick=null){
+  const dist=a.distanceTo(b), steps=Math.max(1,Math.min(8,Math.ceil(dist/(r*.55))));
+  const p=a.clone(), stepVec=b.clone().sub(a).divideScalar(steps), norm=V();
+  let hit=false, hitPick=null;
+
+  const testBox=(bx,prevP,pickRef)=>{
+    for(const k of 'xyz'){
+      const old=p[k]; p[k]=prevP[k]+stepVec[k];
+      if(inside(p,bx,r)){
+        if(!inside(prevP,bx,r)){
+          if(stepVec[k]>0){p[k]=bx.min[k]-r; norm[k]=-1;}
+          else {p[k]=bx.max[k]+r; norm[k]=1;}
+          hit=true; if(pickRef) hitPick=pickRef;
+        } else {
+          // Если точка уже чуть внутри — выталкиваем по ближайшей грани
+          const dMin=Math.abs(p[k]-(bx.min[k]-r)), dMax=Math.abs(p[k]-(bx.max[k]+r));
+          const ox=Math.min(Math.abs(p.x-(bx.min.x-r)),Math.abs(p.x-(bx.max.x+r)));
+          const oy=Math.min(Math.abs(p.y-(bx.min.y-r)),Math.abs(p.y-(bx.max.y+r)));
+          const oz=Math.min(Math.abs(p.z-(bx.min.z-r)),Math.abs(p.z-(bx.max.z+r)));
+          const mAxis=(k==='x'&&ox<=oy&&ox<=oz)||(k==='y'&&oy<=ox&&oy<=oz)||(k==='z'&&oz<=ox&&oz<=oy);
+          if(mAxis){
+            if(dMin<dMax){p[k]=bx.min[k]-r; norm[k]=-1;} else {p[k]=bx.max[k]+r; norm[k]=1;}
+            hit=true; if(pickRef) hitPick=pickRef;
+          } else p[k]=old;
+        }
+      }
+    }
+  };
+
+  for(let st=0;st<steps;st++){
+    const prevP=p.clone();
+    // Сначала шагаем и проверяем все твёрдые объекты по осям
+    for(const k of 'xyz'){
+      const target=prevP[k]+stepVec[k]; p[k]=target;
+      for(const s of solids){
+        if(inside(p,s,r)){
+          if(prevP[k]<=s.min[k]-r+.002){p[k]=s.min[k]-r; norm[k]=-1; hit=true;}
+          else if(prevP[k]>=s.max[k]+r-.002){p[k]=s.max[k]+r; norm[k]=1; hit=true;}
+          else if(!inside(prevP,s,r)){
+            if(target>prevP[k]){p[k]=s.min[k]-r; norm[k]=-1;} else {p[k]=s.max[k]+r; norm[k]=1;}
+            hit=true;
+          }
+        }
+      }
+      if(includePicks){
+        for(const pk of picks){
+          if(pk.held||pk===ignorePick) continue;
+          const s=pk.box;
+          if(inside(p,s,r)){
+            if(prevP[k]<=s.min[k]-r+.002){p[k]=s.min[k]-r; norm[k]=-1; hit=true; hitPick=pk;}
+            else if(prevP[k]>=s.max[k]+r-.002){p[k]=s.max[k]+r; norm[k]=1; hit=true; hitPick=pk;}
+            else if(!inside(prevP,s,r)){
+              if(target>prevP[k]){p[k]=s.min[k]-r; norm[k]=-1;} else {p[k]=s.max[k]+r; norm[k]=1;}
+              hit=true; hitPick=pk;
+            }
+          }
+        }
+      }
+    }
+  }
+  if(norm.lengthSq()>0) norm.normalize();
+  return {p,hit,norm,hitPick};
+}
+
+const velHist=[]; let wasTouching=false;
+function clear(){
+  for(const H of hands){H.prevPos=H.visPos=H.last=null; H.touching=false;}
+  me.pb=me.ph=null; velHist.length=0; wasTouching=false;
+}
+
+const GRAV=9.8, HAND_R=.065, JUMP_MULT=1.28, JUMP_THRESH=.95, MAX_JUMP=8.6;
+function physics(dt){
+  updatePickBoxes();
+  rig.updateMatrixWorld();
+  const prevRig=rig.position.clone();
+
+  // 1. Баллистика (гравитация и инерция)
+  v.y-=GRAV*dt;
+  rig.position.addScaledVector(v,dt);
+  rig.updateMatrixWorld();
+
+  // 2. Проверка касания и отталкивания руками (без прилипания, как в GILLA / Gorilla Tag)
+  const corr=V(); let touchCount=0;
+  hands.forEach((H,i)=>{
+    if(!H.space||me.arms[i].lost){H.touching=false; return;}
+    const hd=head();
+    const want=rig.localToWorld(H.space.position.clone());
+    // Ограничиваем длину вылета руки от головы
+    const rel=want.clone().sub(hd); if(rel.length()>1.1*sc) want.copy(hd).add(rel.setLength(1.1*sc));
+    const from=H.prevPos||hd;
+    const c=sweep(from,want,HAND_R*sc,true,H.pk);
+    if(c.hit){
+      if(!H.touching){buzz(H,.22,22); sfx(160,90,.04,'sine',.07);}
+      H.touching=true;
+      corr.add(c.p.clone().sub(want));
+      touchCount++;
+      // Если быстро хлопнули по подарку — придаём ему импульс
+      if(c.hitPick&&H.vel&&H.vel.length()>.8){
+        c.hitPick.v.addScaledVector(H.vel,.42).clampLength(0,7);
+        c.hitPick.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+      }
+    } else {
+      H.touching=false;
+    }
+  });
+
+  if(touchCount>0){
+    rig.position.addScaledVector(corr,1/touchCount);
+    rig.updateMatrixWorld();
+  }
+
+  // 3. Коллизия туловища и головы со всеми твёрдыми поверхностями
+  let onGround=false;
+  for(const [key,off,r] of [['pb',.46,.21],['ph',0,.13]]){
+    rig.updateMatrixWorld();
+    const q=head(); q.y-=off*sc;
+    const c=sweep(me[key]||q,q,r*sc,true);
+    if(c.hit){
+      rig.position.add(c.p.clone().sub(q));
+      if(c.norm.y>.45) onGround=true;
+      if(c.norm.y<-.45&&v.y>0) v.y=0;
+    }
+    me[key]=c.p;
+  }
+  rig.updateMatrixWorld();
+
+  // 4. Расчёт скорости и чёткий отрыв (Gorilla Locomotion буфер)
+  const frameVel=rig.position.clone().sub(prevRig).divideScalar(dt).clampLength(0,12);
+  velHist.push(frameVel);
+  if(velHist.length>5) velHist.shift();
+  const avgVel=V();
+  for(const fv of velHist) avgVel.add(fv);
+  avgVel.divideScalar(velHist.length);
+
+  if(touchCount>0){
+    v.copy(avgVel);
+  } else if(wasTouching){
+    // Момент отрыва руки — чёткий прыжок / бег как в GILLA!
+    const launch=avgVel.clone(), spd=launch.length();
+    if(spd>JUMP_THRESH) launch.multiplyScalar(JUMP_MULT);
+    v.copy(launch.clampLength(0,MAX_JUMP*sc));
+  } else if(onGround){
+    // Стоим/скользим на земле без рук -> мягкое торможение
+    const damp=Math.pow(.04,dt);
+    v.x*=damp; v.z*=damp; if(v.y<0) v.y=0;
+  } else {
+    // В полёте сохраняем импульс
+    v.x*=.997; v.z*=.997;
+  }
+  wasTouching=touchCount>0;
+
+  // 5. Обновляем итоговую не проходящую сквозь стены позицию рук
+  const hdFinal=head();
+  hands.forEach((H,i)=>{
+    if(!H.space||me.arms[i].lost) return;
+    const want=rig.localToWorld(H.space.position.clone());
+    const rel=want.clone().sub(hdFinal); if(rel.length()>1.1*sc) want.copy(hdFinal).add(rel.setLength(1.1*sc));
+    const c=sweep(H.prevPos||hdFinal,want,HAND_R*sc,true,H.pk);
+    H.prevPos=c.p.clone();
+    H.visPos=c.p.clone();
+  });
+}
+
+function go(x,z,bg){
+  rig.updateMatrixWorld(); rig.position.add(V(x,.68*sc,z).sub(head())); rig.updateMatrixWorld();
+  v.set(0,0,0); clear(); for(const H of hands) H.w=null;
+  if(bg!=null){S.background.set(bg); S.fog.color.set(bg);}
+}
+function setMonster(on){
+  rig.updateMatrixWorld(); const h=head(); sc=on?1.5:1; rig.scale.setScalar(sc);
+  me.s=sc; me.g.scale.setScalar(sc); me.F.color.set(on?0x3a2030:0x9a6233);
+  for(const H of hands) H.held=H.pull=null; go(h.x,h.z);
+}
+function reset(){
+  for(const m of [...bots,...enemies]) S.remove(m.g,...m.arms.flatMap(a=>[a.m,a.hand,a.stump]));
+  for(const d of drops) S.remove(d.m); drops.length=0;
+  bots.length=enemies.length=0; for(const a of me.arms) a.lost=0; stun=0; setMonster(false);
+}
+function home(){reset(); mode='lobby'; go(0,2,0x101a33);}
+function spawn(){
+  if(bots.length>7) return;
+  const b=monkey([0x2f80ed,0xf2994a,0x9b51e0,0x27ae60][bots.length%4]);
+  b.g.position.set(maps[map].x+Math.random()*5-2.5,1.5,2+Math.random()*2); bots.push(b);
+}
+function start(m){
+  reset(); mode=m; const x=maps[map].x; go(x,6.5,maps[map].bg);
+  if(m==='sand'){spawn(); spawn(); return;}
+  for(let i=0;i<count;i++){const e=monkey(0x2b1a26,1.5,true); e.g.position.set(x-3+i*6,1,-8); e.cd=4; enemies.push(e);}
+}
+
+// КНОПКИ И КОМПЬЮТЕР (МОНИТОР ТОЖЕ ТВЁРДЫЙ)
+add(new RB(1.94,1.02,.08,2,.02),darkIron,0,1.6,-13.52);
+const status=sign('',0,1.6,-13.45,1.8);
+const show=()=>status.text(`Карта: ${maps[map].name}\nМонстров: ${count}`); show();
+button('BE THE MONSTER',-1.8,.6,-13.4,.55,()=>start('btm'));
+button('КАРТА',-.6,.6,-13.4,.55,()=>{map=1-map; show();});
+button('МОНСТРЫ',.6,.6,-13.4,.55,()=>{count=3-count; show();});
+button('SANDBOX',1.8,.6,-13.4,.55,()=>start('sand'));
+for(const {x} of maps){
+  add(new RB(1.42,.74,.06,2,.02),darkIron,x,1.45,4.85);
+  sign('A / X - в лобби',x,1.45,4.90,1.3);
+  button('МОНСТР',x-.45,.6,5,.55,()=>{if(mode==='sand') setMonster(sc===1);});
+  button('+ГОРИЛЛА',x+.45,.6,5,.55,()=>{if(mode==='sand') spawn();});
+}
+box(1.65,.2,.35,1.5,.4,.3,metal);
+box(1.65,1.08,.22,1.34,.72,.12,darkIron);
+add(new T.BoxGeometry(.18,.32,.1),darkIron,1.65,.58,.24);
+const pc=sign('',1.65,1.08,.305,1.2);
+let tab=0, open=false;
+const draw=()=>pc.text(!open?['КРОВЬ','ОБ ИГРЕ'].map((t,i)=>(i===tab?'> ':'  ')+t).join('\n')+'\n↓ и ENTER':tab?'MONKEY PANIC\nтриггер = кулак\nхват = схватить\nENTER - назад':`КРОВЬ < ${blood?'ВКЛ':'ВЫКЛ'} >\nENTER - назад`);
+draw();
+const toggle=()=>{if(open&&!tab){blood=!blood; gore.forEach(o=>o.visible=blood); meat.color.set(blood?0x8a0a14:0xd9a066); draw();}};
+button('←',1.15,.56,.4,.28,toggle);
+button('↓',1.48,.56,.4,.28,()=>{if(!open) tab=1-tab; draw();});
+button('→',1.81,.56,.4,.28,toggle);
+button('ENTER',2.14,.56,.4,.28,()=>{open=!open; draw();});
+
+R.xr.addEventListener('sessionstart',()=>setTimeout(home,600));
+const clock=new T.Clock();
+R.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.033)||.016; time+=dt;
+  let stick=0, exit=false;
+  for(const H of hands){
+    const gp=H.src?.gamepad; if(!gp) continue;
+    const sq=!!gp.buttons[1]?.pressed; H.down=sq&&!H.sq; H.sq=sq; H.fist=!!gp.buttons[0]?.pressed;
+    if(gp.buttons[4]?.pressed) exit=true;
+    const bb=!!gp.buttons[5]?.pressed;
+    if(bb&&!H.bb&&H.ray){fl.intensity=fl.intensity?0:65; H.ray.add(fl); sfx(1200,600,.05);}
+    H.bb=bb;
+    if(Math.abs(gp.axes[2]||0)>Math.abs(stick)) stick=gp.axes[2];
+  }
+  if(exit&&mode!=='lobby') home();
+  rig.updateMatrixWorld();
+  if(Math.abs(stick)<.3) turned=false;
+  else if(!turned&&Math.abs(stick)>.7){
+    turned=true; const h=head(), a=-Math.sign(stick)*Math.PI/4;
+    rig.position.sub(h).applyAxisAngle(Y,a).add(h); rig.rotation.y+=a; rig.updateMatrixWorld(); clear();
+  }
+  if(stun<=0) physics(dt);
+  rig.updateMatrixWorld();
+
+  for(const H of hands) if(H.space){
+    const rawW=rig.localToWorld(H.space.position.clone());
+    H.w=H.visPos?H.visPos.clone():rawW;
+    H.vel=rawW.clone().sub(H.last||rawW).divideScalar(dt);
+    H.last=rawW;
+  }
+
+  const p=head();
+  me.g.position.copy(p); me.g.rotation.y=E.setFromQuaternion(cam.getWorldQuaternion(Q),'YXZ').y; me.g.updateMatrixWorld();
+  hands.forEach((H,i)=>{
+    if(H.ray){H.ray.getWorldQuaternion(me.arms[i].hand.quaternion);}
+    const grip=H.sq||H.fist;
+    me.arms[i].curl+=((grip?1:.18)-me.arms[i].curl)*Math.min(1,dt*18);
+  });
+  pose(me,hands.map((H,i)=>H.visPos||me.g.localToWorld(V(i?.28:-.28,-.48,-.32))));
+
+  hands.forEach((H,i)=>{
+    if(!H.ray||!H.w) return;
+    const a=me.arms[i], other=hands[1-i];
+    // Хват и бросок подарков
+    if(H.down&&!other.held&&!H.pk){
+      const k=picks.find(o=>!o.held&&o.m.position.distanceTo(H.w)<o.s*.75+.24);
+      if(k){H.pk=k; k.held=H; k.v.set(0,0,0); k.av.set(0,0,0); sfx(600,900,.09,'triangle',.22); buzz(H,.35,35);}
+    }
+    if(!H.sq&&H.pk){
+      const k=H.pk; k.held=null;
+      k.v.copy(H.vel).add(v).clampLength(0,11);
+      k.av.set((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5);
+      H.pk=null;
+    }
+    if((sc===1&&mode!=='sand')||a.lost) return;
+    if(H.down&&!H.pk){
+      const b=other.held;
+      if(b){
+        let best=.32; H.pull=null;
+        const test=(w,kind,j,l)=>{const d=H.w.distanceTo(w); if(d<best){best=d; H.pull={b,kind,j,l,off:w.clone().sub(b.g.position)};}};
+        test(b.torso.getWorldPosition(V()),'body'); test(b.head.getWorldPosition(V()),'head');
+        b.arms.forEach((arm,j)=>{if(!arm.lost) test(arm.hand.position,'arm',j,1); if(arm.lost<2) test(arm.el,'arm',j,2);});
+      } else {
+        H.held=bots.find(o=>o.torso.getWorldPosition(V()).distanceTo(H.w)<.42);
+        if(H.held) sfx(500,950,.16,'triangle',.25);
+      }
+    }
+    if(!H.sq){if(H.held) H.held.vel.copy(H.vel).clampLength(0,7); H.held=H.pull=null;}
+    if(H.held) H.held.g.position.copy(H.w).add(V(0,.38,0));
+    if(H.pull){
+      const {b,kind,j,l,off}=H.pull;
+      if(kind==='arm'){
+        const ar=b.arms[j]; ar.ext=H.w.clone();
+        if(H.w.distanceTo(ar.sh)>1){tear(b,j,l); ar.ext=null; H.pull=null; buzz(H);}
+      } else {
+        const d=H.w.clone().sub(b.g.position).sub(off);
+        if(d.length()>.35){rip(b,kind==='head'?'head':Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d); H.pull=null; buzz(H);}
+      }
+    }
+    if(H.fist&&!H.held&&!H.pk&&H.vel.length()>1.3) for(const b of bots){
+      if(b.cd>0) continue;
+      const part=[b.head,b.torso].find(o=>o.getWorldPosition(V()).distanceTo(H.w)<.36);
+      if(part){hit(b,part,H.w); b.vel.copy(H.vel).clampLength(0,2.5); b.cd=.5; buzz(H);}
+    }
+  });
+
+  // Кнопки
+  for(const b of buttons){
+    const on=hands.some(H=>H.w&&b.box.distanceToPoint(H.w)<.075);
+    if(on&&!b.on&&time>b.t){b.t=time+.6; b.on=true; b.p=1; sfx(950,260,.09); hands.forEach(H=>buzz(H,.4,45)); b.fn();} else b.on=on;
+    b.p=Math.max(0,b.p-dt*4); b.o.position.z=b.z-.055*Math.sin(b.p*Math.PI);
+  }
+
+  // Боты и монстры
+  bots.forEach((b,i)=>{
+    b.cd-=dt; const g=b.g.position, held=hands.some(H=>H.held===b), lay=b.dead&&!held;
+    if(!held){b.vel.y-=9.8*dt; g.copy(sweep(g,g.clone().addScaledVector(b.vel,dt),.25).p); const fy=lay?.3:.65; if(g.y<=fy){g.y=fy; b.vel.multiplyScalar(.85); b.vel.y=0;}}
+    if(!b.dead) b.g.rotation.y=Math.atan2(g.x-p.x,g.z-p.z);
+    b.g.rotation.x+=((lay?-1.5:0)-b.g.rotation.x)*Math.min(1,dt*5); b.g.updateMatrixWorld();
+    b.arms.forEach(a=>{a.hand.quaternion.copy(b.g.quaternion); a.curl=.22;});
+    pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.36,-.58,-.12))));
+    b.mouth.scale.y=!b.dead&&(held||Math.sin(time*.9+i*2)>.6)?.008+.028*Math.abs(Math.sin(time*13)):.008;
+  });
+  enemies.forEach(e=>{
+    e.cd-=dt; const g=e.g.position, d=V(p.x-g.x,0,p.z-g.z), near=d.length()<1.2&&Math.abs(p.y-g.y)<1.3; d.normalize();
+    e.g.rotation.y=Math.atan2(-d.x,-d.z);
+    if(e.cd<=0&&stun<=0){if(near){stun=1.5; grabber=e;} else g.copy(sweep(g,g.clone().addScaledVector(d,2.1*dt),.35).p);}
+    e.g.updateMatrixWorld();
+    const has=stun>0&&grabber===e;
+    e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.curl=.88;});
+    pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.16,-.35,-.58):V(s*.42,-.45+Math.sin(time*6+s*1.5)*.2,-.35))));
+    e.mouth.scale.y=.01+.03*Math.abs(Math.sin(time*5));
+  });
+  if(stun>0){
+    stun-=dt; rig.position.add(grabber.g.localToWorld(V(0,-.1,-.7)).sub(head())); rig.updateMatrixWorld();
+    if(stun<=0){
+      let i=Math.random()<.5?0:1; if(me.arms[i].lost>1) i=1-i;
+      tear(me,i,Math.min(2,me.arms[i].lost+1));
+      v.copy(head()).sub(grabber.g.position).setY(0).setLength(5).setY(4); grabber.cd=4; clear();
+    }
+  }
+
+  // Капли и обломки
+  for(let i=drops.length;i--;){
+    const d=drops[i], o=d.m; d.t-=dt;
+    if(o.position.y>(d.r||.02)){d.v.y-=9.8*dt; o.position.addScaledVector(d.v,dt); if(d.spin){o.rotateX(d.spin*dt); o.rotateZ(d.spin*dt/2);}} else if(!d.solid) o.scale.set(2.5,.15,2.5);
+    if(d.t<0){S.remove(o); drops.splice(i,1);}
+  }
+
+  // Интерактивные распашные двери (толкаются руками, головой и подарками)
+  const pv=p.clone().sub(lastP||p).divideScalar(dt);
+  const doorPushers=[...hands.map(H=>[H.w,H.vel]),[p,pv],...picks.filter(k=>!k.held).map(k=>[k.m.position,k.v])];
+  for(const d of doors){
+    const n=d.p.getWorldDirection(V());
+    for(const [q,vq] of doorPushers){
+      if(!q||!vq) continue;
+      const l=d.p.worldToLocal(q.clone());
+      if(Math.abs(l.z)<.26&&l.x*d.dir>.04&&l.x*d.dir<.96&&Math.abs(l.y)<1.46){
+        const push=-vq.dot(n)/(l.x||.1);
+        if(Math.abs(push)>.2) d.w=Math.max(-6,Math.min(6,push));
+      }
+    }
+    d.w+=(-14*d.th-2.6*d.w)*dt;
+    d.th=Math.max(-1.65,Math.min(1.65,d.th+d.w*dt));
+    d.p.rotation.y=d.th; d.p.updateMatrixWorld();
+  }
+  lastP=p.clone();
+
+  // ФИЗИКА И КОЛЛИЗИИ ПОДАРКОВ (ГРАВИТАЦИЯ, ОТСКОК, ВРАЩЕНИЕ, СТОЛКНОВЕНИЯ ДРУГ С ДРУГОМ)
+  for(const k of picks){
+    const o=k.m.position, hs=k.s*.5;
+    if(k.held){
+      o.copy(k.held.visPos||k.held.w||o);
+      if(k.held.ray) k.held.ray.getWorldQuaternion(k.m.quaternion);
+      k.t=0; continue;
+    }
+    k.v.y-=GRAV*dt;
+    const c=sweep(o,o.clone().addScaledVector(k.v,dt),hs,false);
+    o.copy(c.p);
+    if(c.hit){
+      const vn=k.v.dot(c.norm);
+      if(vn<0){
+        if(vn<-1.4) sfx(180,75,.07,'triangle',Math.min(.22,-vn*.04));
+        // Отскок по нормали + трение по касательной
+        k.v.addScaledVector(c.norm,-1.35*vn);
+        if(c.norm.y>.5){k.v.x*=.82; k.v.z*=.82; if(Math.abs(k.v.y)<.25) k.v.y=0;}
+        else k.v.multiplyScalar(.8);
+        k.av.multiplyScalar(.65);
+      }
+    }
+    if(o.y<=hs+.005){
+      o.y=hs; if(k.v.y<0) k.v.y=0;
+      k.v.x*=Math.pow(.08,dt); k.v.z*=Math.pow(.08,dt);
+      k.av.multiplyScalar(Math.pow(.05,dt));
+      // Аккуратно выравниваем упавший подарок на грань
+      k.m.rotation.x*=Math.pow(.06,dt);
+      k.m.rotation.z*=Math.pow(.06,dt);
+    } else {
+      k.m.rotation.x+=k.av.x*dt; k.m.rotation.y+=k.av.y*dt; k.m.rotation.z+=k.av.z*dt;
+    }
+    if(k.v.lengthSq()<.01&&o.distanceTo(k.home)>.35){
+      if((k.t+=dt)>14){o.copy(k.home); k.v.set(0,0,0); k.av.set(0,0,0); k.m.rotation.set(0,0,0); k.t=0;}
+    } else k.t=0;
+  }
+  // Столкновения подарков друг с другом
+  for(let i=0;i<picks.length;i++){
+    const a=picks[i]; if(a.held) continue;
+    for(let j=i+1;j<picks.length;j++){
+      const b=picks[j]; if(b.held) continue;
+      const d=b.m.position.clone().sub(a.m.position), minD=(a.s+b.s)*.52, l=d.length();
+      if(l>1e-4&&l<minD){
+        d.divideScalar(l);
+        const pen=(minD-l)*.5;
+        a.m.position.addScaledVector(d,-pen); b.m.position.addScaledVector(d,pen);
+        const rel=b.v.clone().sub(a.v).dot(d);
+        if(rel<0){const imp=-.65*rel; a.v.addScaledVector(d,-imp); b.v.addScaledVector(d,imp);}
+      }
+    }
+  }
+  updatePickBoxes();
+
+  // Снег, гирлянды, камин
+  for(let i=1;i<1800;i+=3) sp[i]=(sp[i]-dt*.5+6)%6; sg.attributes.position.needsUpdate=true;
+  bulbs.forEach((m,i)=>m.emissiveIntensity=.9+Math.sin(time*2.6+i*2)*.45);
+  fire.intensity=9.5+Math.sin(time*10)*1.1+Math.sin(time*21)*.6;
+  flames.forEach((f,i)=>{const s=.9+Math.sin(time*13+i*2.1)*.15; f.m.scale.set(1,s,1); f.m.position.y=f.base+(s-1)*f.h*.3;});
+  sun.position.set(p.x+3,p.y+9,p.z+4); sun.target.position.copy(p); sun.target.updateMatrixWorld();
+  R.render(S,cam);
+});
+</script></body></html>
