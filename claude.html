@@ -39,6 +39,7 @@ function tex(base,kind){
     for(let x=0;x<512;x+=256) for(let y=0;y<512;y+=256){fill('#fff5',x,y,256,6); fill('#fff3',x,y,6,256); fill('#0008',x,y+248,256,8); fill('#0008',x+248,y,8,256); for(const a of [24,232]) for(const b of [24,232]){blob(x+a+3,y+b+4,14,'#000000'); blob(x+a-2,y+b-2,10,'#ffffff');}}
     for(let i=0;i<25;i++){blob(r()*512,r()*512,10+r()*30,'#a4551c'); const x=r()*512,y=r()*512; line('#fff4',1,x,y,x+r()*80-40,y+r()*40-20);}
   }
+  if(kind=='paper'){for(let i=-512;i<512;i+=96) line('#ffffff55',16,i,0,i+512,512); for(let i=0;i<50;i++) blob(r()*512,r()*512,6+r()*8,'#ffffff');}
   if(kind=='rock') for(let i=0;i<40;i++){const x=r()*512,y=r()*512; line('#0008',2,x,y,x+r()*120-60,y+r()*120-60);}
   if(kind=='fur') for(let i=0;i<14000;i++){const x=r()*512,y=r()*512; line(r()<.5?'#0004':'#fff6',1.5,x,y,x+r()*6-3,y+9);}
   const t=new T.CanvasTexture(k); t.wrapS=t.wrapT=T.RepeatWrapping; t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t;
@@ -56,11 +57,21 @@ function box(x,y,z,w,h,d,m){
   }
   const o=add(geo,m,x,y,z); o.castShadow=!big; solids.push(new T.Box3().setFromObject(o)); return o;
 }
-function sign(text,x,y,z,w){
+function sign(text,x,y,z,w,fancy){
   const k=document.createElement('canvas'); k.width=512; k.height=256;
   const t=new T.CanvasTexture(k); t.colorSpace=T.SRGBColorSpace;
   const o=add(new T.PlaneGeometry(w,w/2),new T.MeshBasicMaterial({map:t,toneMapped:false}),x,y,z);
-  o.text=s=>{const g=k.getContext('2d'); g.fillStyle='#101828'; g.fillRect(0,0,512,256); g.fillStyle='#8dffc0'; g.textAlign='center'; g.textBaseline='middle'; g.font=`bold ${s.length<2?150:44}px monospace`; s.split('\n').forEach((l,i,a)=>g.fillText(l,256,128+(i-(a.length-1)/2)*54)); t.needsUpdate=true;};
+  o.text=s=>{
+    const g=k.getContext('2d');
+    if(fancy){
+      const q=g.createLinearGradient(0,0,0,256); q.addColorStop(0,'#0f5a35'); q.addColorStop(1,'#07281a'); g.fillStyle=q; g.fillRect(0,0,512,256);
+      g.strokeStyle='#e6c35c'; g.lineWidth=8; g.strokeRect(10,10,492,236); g.lineWidth=2; g.strokeRect(24,24,464,208);
+      g.fillStyle='#ffffff66'; for(let i=0;i<50;i++) g.fillRect(34+Math.random()*440,34+Math.random()*190,3,3);
+      g.fillStyle='#ffe9a8';
+    } else {g.fillStyle='#101828'; g.fillRect(0,0,512,256); g.fillStyle='#8dffc0';}
+    g.textAlign='center'; g.textBaseline='middle'; g.font=`bold ${s.length<2?150:44}px monospace`;
+    s.split('\n').forEach((l,i,a)=>g.fillText(l,256,128+(i-(a.length-1)/2)*54)); t.needsUpdate=true;
+  };
   o.text(text); return o;
 }
 const ac=new AudioContext();
@@ -84,19 +95,34 @@ box(-5.5,2,0,1,4,10,wall); box(5.5,2,0,1,4,10,wall); box(0,2,5.5,12,4,1,wall);
 box(-3,2,-5.5,4,4,1,wall); box(3,2,-5.5,4,4,1,wall); box(0,3.5,-5.5,2,1,1,wall);
 box(0,-.5,-9.5,8,1,9,wood); box(0,4.5,-9.5,8,1,9,wood);
 box(-4.5,2,-9.5,1,4,9,wall); box(4.5,2,-9.5,1,4,9,wall); box(0,2,-14,10,4,1,wall);
-sign('С НОВЫМ ГОДОМ!\nРЕЖИМЫ - ПРЯМО',0,3.4,-4.98,2.4);
+sign('С НОВЫМ ГОДОМ!\nРЕЖИМЫ - ПРЯМО',0,3.4,-4.98,1.5,1);
 // ёлка, гирлянды, подарки, камин
 box(-3.5,.3,-3.5,.3,.6,.3,bark);
 [0,1,2].forEach(i=>add(new T.ConeGeometry(.95-i*.22,.95,12),pine,-3.5,.95+i*.55,-3.5));
 solids.push(new T.Box3(V(-3.9,.6,-3.9),V(-3.1,2,-3.1)));
-const bulbs=[0xff3344,0xffcc22,0x33aaff].map(c=>M(c,{emissive:c})), bulb=new T.SphereGeometry(.05,8,6);
-for(let i=0;i<26;i++){const y=.6+i*.065, r=.95-(y-.6)*.42; add(bulb,bulbs[i%3],-3.5+Math.cos(i*1.1)*r,y,-3.5+Math.sin(i*1.1)*r);}
-for(let i=0;i<40;i++) for(const z of [-4.95,4.95]) add(bulb,bulbs[i%3],-4.9+i*.25,3.1+Math.sin(i*1.3)*.15,z);
+const bulbs=[0xff3344,0xffcc22,0x33aaff].map(c=>M(c,{emissive:c})), bulb=new T.OctahedronGeometry(.028).scale(1,1.8,1);
+for(let i=0;i<40;i++){const y=.6+i*.042, r=.95-(y-.6)*.42; add(bulb,bulbs[i%3],-3.5+Math.cos(i*1.1)*r,y,-3.5+Math.sin(i*1.1)*r);}
+for(const z of [-4.95,4.95]){
+  const pts=[]; for(let i=0;i<=40;i++){const y=3.25-.2*Math.sin((i%8)/8*Math.PI); pts.push(V(-4.9+i*.25,y,z)); if(i%2) add(bulb,bulbs[i%3],-4.9+i*.25,y-.05,z);}
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),120,.007,5),M(0x0f3a1c),0,0,0);
+}
 add(new T.OctahedronGeometry(.16),bulbs[1],-3.5,2.6,-3.5);
-for(const [x,z,s,c] of [[-2.5,-3.9,.45,0xd62f3a],[-3.9,-2.4,.6,0x2f80ed],[-2.7,-2.7,.3,0x27ae60],[3.5,-3,1,0x9b51e0],[4.2,-1.8,.55,0xf2c94c]]){
-  box(x,s/2,z,s,s,s,M(c,{roughness:.35})); const rib=M(0xfff2c0,{roughness:.2,metalness:.3});
-  add(new RB(s+.02,s+.02,s*.15,3,.1),rib,x,s/2,z);
-  add(new T.TorusKnotGeometry(s*.12,s*.035,64,8,2,3),rib,x,s*1.1,z).rotation.x=Math.PI/2;
+const picks=[], doors=[]; let lastP=null;
+const gold=M(0xe7c04a,{metalness:.6,roughness:.3});
+function gift(x,z,s,c){
+  const g=new T.Group(); g.position.set(x,s/2,z); S.add(g);
+  add(new RB(s,s,s,3,s*.06),mat(c,'paper',{roughness:.35}),0,0,0,g);
+  add(new RB(s*.16,s*1.03,s*1.03,2,.01),gold,0,0,0,g); add(new RB(s*1.03,s*1.03,s*.16,2,.01),gold,0,0,0,g);
+  for(const k of [-1,1]) add(new T.TorusGeometry(s*.11,s*.035,8,16),gold,k*s*.1,s*.6,0,g).rotation.z=k*.7;
+  add(new T.SphereGeometry(s*.06,10,8),gold,0,s*.54,0,g);
+  picks.push({m:g,home:g.position.clone(),v:V(),t:0,s});
+}
+for(const [x,z,s,c] of [[-2.5,-3.9,.4,'#d62f3a'],[-3.9,-2.4,.55,'#2f80ed'],[-2.7,-2.7,.3,'#27ae60'],[3,-4,.45,'#9b51e0'],[4.2,-1.8,.5,'#f2c94c'],[1.6,3.6,.35,'#ec6fa8'],[-3.8,3.6,.5,'#e67e22'],[2.2,-1.2,.3,'#2ec4b6']]) gift(x,z,s,c);
+box(3.8,.5,-3,1,1,1,wood);
+for(const [hx,dir] of [[-1,1],[1,-1]]){
+  const p=new T.Group(); p.position.set(hx,1.45,-5.5); S.add(p);
+  add(new RB(1,2.9,.1,3,.03),wall,dir*.5,0,0,p); add(new T.CylinderGeometry(.03,.03,.16,10),gold,dir*.85,0,.1,p).rotation.x=Math.PI/2;
+  doors.push({p,dir,th:0,w:0});
 }
 box(-4.8,.6,1,.4,1.2,1.6,brick);
 for(const z of [.7,1,1.3]) add(new T.ConeGeometry(.14,.45,8),M(0xff8822,{emissive:0xff5500}),-4.52,.35,z);
@@ -132,12 +158,33 @@ for(const x of [-44,-36]){const l=new T.PointLight(0xff3322,18,12); l.position.s
 // ОБЕЗЬЯНКИ
 let blood=true, sc=1, mode='lobby', map=0, count=1, stun=0, grabber=null, time=0, turned=false;
 const bots=[], enemies=[], drops=[], gore=[], v=V();
-const cyl=new T.CylinderGeometry(.042,.058,1,16);
-const capsule=(r,l)=>new T.CapsuleGeometry(r,l,6,12).rotateX(Math.PI/2);
-const f1=capsule(.021,.036), f2=capsule(.018,.03), claw=new T.ConeGeometry(.012,.055,8).rotateX(-Math.PI/2);
+const f1=new T.CapsuleGeometry(.02,.05,6,12).rotateX(Math.PI/2), claw=new T.ConeGeometry(.012,.055,8).rotateX(-Math.PI/2);
+const NR=24, NS=10;
+function armGeo(){
+  const g=new T.BufferGeometry(), n=(NR+1)*(NS+1), uv=new Float32Array(n*2), ix=[];
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));
+  for(let i=0;i<=NR;i++) for(let j=0;j<=NS;j++){
+    uv.set([j/NS*2,i/NR*3],(i*(NS+1)+j)*2);
+    if(i<NR&&j<NS){const a=i*(NS+1)+j, b=a+NS+1; ix.push(a,a+1,b,b,a+1,b+1);}
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2)); g.setIndex(ix); return g;
+}
+function tube(g,P,E,H,stump,s){
+  const end=stump?E:H, ctl=stump?P.clone().lerp(E,.5):E.clone().multiplyScalar(2).addScaledVector(P,-.5).addScaledVector(H,-.5);
+  const L=P.distanceTo(ctl)+ctl.distanceTo(end), pos=g.attributes.position, pt=V(), tg=V(), sd=V(), up=V();
+  for(let i=0;i<=NR;i++){
+    const t=i/NR, u=1-t, d=u*L;
+    pt.set(0,0,0).addScaledVector(P,u*u).addScaledVector(ctl,2*u*t).addScaledVector(end,t*t);
+    tg.copy(ctl).sub(P).multiplyScalar(u).addScaledVector(end.clone().sub(ctl),t).normalize();
+    sd.crossVectors(tg,Math.abs(tg.y)<.9?Y:V(1,0,0)).normalize(); up.crossVectors(tg,sd);
+    const r=(.047+(!stump&&d<.075?.024*Math.sin(d/.075*Math.PI):0))*Math.min(1,t*L/.03,d/.03)*s;
+    for(let j=0;j<=NS;j++){const a=j/NS*6.2832, c=Math.cos(a)*r, e=Math.sin(a)*r; pos.setXYZ(i*(NS+1)+j,pt.x+c*sd.x+e*up.x,pt.y+c*sd.y+e*up.y,pt.z+c*sd.z+e*up.z);}
+  }
+  pos.needsUpdate=true; g.computeVertexNormals();
+}
 function monkey(col,s=1,evil=false){
   const g=new T.Group(); S.add(g); g.scale.setScalar(s);
-  const F=M(col,{map:furT,bumpMap:furT,bumpScale:2,roughness:1}), K=M(evil?0x6a525e:0xf6c79a,{roughness:.55}), B=M(0x14090a,{roughness:.15}), W=M(0xffffff,{roughness:.3}), red=M(0xd62f3a,{map:furT,bumpMap:furT,roughness:1});
+  const F=M(col,{map:furT,bumpMap:furT,bumpScale:2,roughness:1,side:T.DoubleSide}), K=M(evil?0x6a525e:0xf6c79a,{roughness:.55}), B=M(0x14090a,{roughness:.15}), W=M(0xffffff,{roughness:.3}), red=M(0xd62f3a,{map:furT,bumpMap:furT,roughness:1});
   const torso=add(new T.SphereGeometry(.24,32,24),F,0,-.38,0,g); torso.scale.set(1,1.15,.85);
   const head=add(new T.SphereGeometry(.17,32,24),F,0,0,0,g);
   const ball=(r,m,x,y,z,p=head)=>add(new T.SphereGeometry(r,16,12),m,x,y,z,p);
@@ -159,31 +206,28 @@ function monkey(col,s=1,evil=false){
     add(new T.TorusGeometry(.13,.04,10,24),red,0,-.16,0,g).rotation.x=Math.PI/2;
   }
   const arms=[-1,1].map(x=>{
-    const up=add(cyl,F,0,0,0), low=add(cyl,F,0,0,0), elb=add(new T.SphereGeometry(.052,16,12),F,0,0,0), hand=new T.Group(); S.add(hand);
-    ball(.062,K,0,-.008,-.004,hand).scale.set(1.1,.45,1.1);
-    ball(.064,F,0,.008,.006,hand).scale.set(1.1,.45,1.1);
-    ball(.048,F,0,0,.055,hand);
+    const m=new T.Mesh(armGeo(),F); m.frustumCulled=false; m.castShadow=m.receiveShadow=true; S.add(m);
+    const hand=new T.Group(); S.add(hand);
     const fingers=[-1,0,1].map(i=>{
-      const j=new T.Group(), n=new T.Group(); j.position.set(i*.043,0,-.048); j.rotation.y=-i*.15; n.position.z=-.056; hand.add(j); j.add(n);
-      add(f1,F,0,.003,-.028,j); add(f2,K,0,0,-.024,n);
-      if(evil) add(claw,B,0,0,-.068,n);
-      return [j,n];
+      const f=new T.Group(); f.position.set(i*.036,.01,-.05); f.rotation.y=-i*.14; hand.add(f);
+      add(f1,F,0,0,-.032,f); if(evil) add(claw,B,0,0,-.078,f);
+      return f;
     });
-    const stump=add(new T.SphereGeometry(.062,12,10),meat,0,0,0); stump.visible=false;
-    return {x,up,low,elb,hand,fingers,stump,sh:V(),el:V(),lost:0};
+    const stump=add(new T.SphereGeometry(.058,12,10),meat,0,0,0); stump.visible=false;
+    return {x,m,hand,fingers,stump,sh:V(),el:V(),lost:0};
   });
-  return {g,head,torso,mouth,arms,s,F,cd:0,hits:[],vel:V()};
+  g.rotation.order='YXZ'; return {g,head,torso,mouth,arms,s,F,cd:0,hits:[],vel:V(),th:0,hh:0};
 }
 function limb(o,a,b,s){const d=b.clone().sub(a), l=d.length()||.001; o.position.addVectors(a,b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(Y,d.divideScalar(l)); o.scale.set(s,l,s);}
 function pose(m,to){
   m.g.updateMatrixWorld();
   m.arms.forEach((a,i)=>{
     m.g.localToWorld(a.sh.set(a.x*.2,-.25,0));
-    a.el.lerpVectors(a.sh,to[i],.5).add(V(a.x*.09,-.07,.03).applyQuaternion(m.g.quaternion).multiplyScalar(m.s));
-    limb(a.up,a.sh,a.el,m.s); limb(a.low,a.el,to[i],m.s);
-    a.hand.position.copy(to[i]); a.hand.scale.setScalar(m.s);
-    a.up.visible=a.lost<2; a.low.visible=a.hand.visible=!a.lost;
-    a.stump.visible=a.lost>0; a.stump.position.copy(a.lost>1?a.sh:a.el); a.elb.position.copy(a.el); a.elb.scale.setScalar(m.s); a.elb.visible=a.lost<2;
+    const h=a.ext||to[i];
+    a.el.lerpVectors(a.sh,h,.5).add(V(a.x*.09,-.07,.03).applyQuaternion(m.g.quaternion).multiplyScalar(m.s));
+    tube(a.m.geometry,a.sh,a.el,h,a.lost,m.s);
+    a.m.visible=a.lost<2; a.hand.position.copy(h); a.hand.scale.setScalar(m.s); a.hand.visible=!a.lost;
+    a.stump.visible=a.lost>0; a.stump.position.copy(a.lost>1?a.sh:a.el); a.ext=null;
   });
 }
 
@@ -192,7 +236,11 @@ const drop=new T.SphereGeometry(.018,6,4), dropMat=M(0xb00010);
 function spray(p,n){if(!blood) return; for(let i=0;i<n;i++) drops.push({m:add(drop,dropMat,p.x,p.y,p.z),v:V(Math.random()-.5,Math.random(),Math.random()-.5).multiplyScalar(2.5),t:6});}
 function tear(m,i,level){
   const a=m.arms[i]; if(a.lost>=level) return;
-  for(const o of level<2?[a.low,a.hand]:a.lost?[a.up]:[a.up,a.low,a.hand]){const c=o.clone(); c.visible=true; S.add(c); drops.push({m:c,v:V(Math.random()-.5,1.5,Math.random()-.5),t:8,solid:true});}
+  const g=armGeo(), o=new T.Mesh(g,m.F), h=a.hand.position, mid=a.el.clone().lerp(h,.5);
+  o.frustumCulled=false; o.castShadow=true; S.add(o);
+  if(level<2) tube(g,a.el,mid,h,0,m.s); else if(a.lost) tube(g,a.sh,a.sh.clone().lerp(a.el,.5),a.el,1,m.s); else tube(g,a.sh,a.el,h,0,m.s);
+  const parts=[o]; if(!a.lost){const c=a.hand.clone(); S.add(c); parts.push(c);}
+  piece(a.el.clone(),parts,V(Math.random()-.5,1.5,Math.random()-.5));
   a.lost=level; spray(level>1?a.sh:a.el,30); sfx(260,50,.25,'sawtooth',.35);
 }
 function piece(pos,parts,vel){
@@ -202,8 +250,8 @@ function piece(pos,parts,vel){
 }
 function rip(b,kind,dir){
   b.g.updateMatrixWorld(true);
-  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V()), gone=b.arms.flatMap(a=>[a.up,a.low,a.hand,a.elb,a.stump]);
-  const arm=i=>{const a=b.arms[i]; return a.lost>1?[]:a.lost?[a.up,a.elb]:[a.up,a.elb,a.low,a.hand];};
+  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V()), gone=b.arms.flatMap(a=>[a.m,a.hand,a.stump]);
+  const arm=i=>{const a=b.arms[i]; return a.lost>1?[]:a.lost?[a.m]:[a.m,a.hand];};
   const disc=(p,r)=>{const o=add(new T.CircleGeometry(r,32),meat,p.x,p.y,p.z); o.rotation.x=-Math.PI/2; return o;};
   if(kind=='head'){
     const neck=disc(V(c.x,c.y+.27,c.z),.1), under=disc(V(top.x,top.y-.155,top.z),.08);
@@ -230,18 +278,32 @@ function hit(m,part,pw){
   a.needsUpdate=true; part.geometry.computeVertexNormals();
   const old=m.hits.find(h=>h.part==part&&h.q.distanceTo(q)<r*.55);
   spray(pw,old?18:5); sfx(140,50,.14,'sine',.6);
+  m.th++; if(part==m.head) m.hh++; if(m.hh>=3||m.th>=4) m.dead=true;
   if(!old) return m.hits.push({part,q});
   if(old.open) return; old.open=true;
-  const w=new T.Group(); w.position.copy(old.q).multiplyScalar(.73); w.quaternion.setFromUnitVectors(V(0,0,1),old.q.clone().normalize()); w.scale.setScalar(r/.24);
-  add(new T.CircleGeometry(.08,16),M(0x3a0006),0,0,0,w);
-  add(new T.TorusKnotGeometry(.034,.012,48,6,2,5),M(0xe8808a),0,-.005,.012,w);
-  add(new T.SphereGeometry(.024,8,6),M(0x7a1a20),.035,.03,.008,w);
+  const w=organs(part==m.head); w.position.copy(old.q).multiplyScalar(.73); w.quaternion.setFromUnitVectors(V(0,0,1),old.q.clone().normalize()); w.scale.setScalar(r/.24);
   part.add(w); w.visible=blood; gore.push(w);
+}
+function organs(head){
+  const o=new T.Group(), bone=0xeee6d0, P=(geo,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(geo,M(c,{roughness:.3}),x,y,z,o); m.scale.set(sx,sy,sz); return m;};
+  P(new T.CircleGeometry(.1,20),0x3a0006,0,0,0);
+  if(head){
+    P(new T.IcosahedronGeometry(.065,2),0xe39aa6,0,0,.03,1.2,.9,.9); P(new T.TorusGeometry(.1,.012,6,20),bone,0,0,.012);
+    for(const x of [-.03,0,.03]) P(new T.TorusGeometry(.04,.006,6,14),0xd4808c,x,0,.07);
+    return o;
+  }
+  for(const x of [-1,1]) P(new T.SphereGeometry(.04,12,10),0xc84a58,x*.045,.012,.03,.8,1.3,.8);
+  P(new T.SphereGeometry(.026,12,10),0xa0121f,0,.02,.05,1,1.2,1);
+  P(new T.TorusKnotGeometry(.028,.01,48,6,2,3),0xe8808a,0,-.055,.035);
+  P(new T.CylinderGeometry(.009,.009,.2,8),bone,0,0,.004);
+  for(const y of [-.035,.015,.065]){const m=P(new T.TorusGeometry(.07,.007,6,18,Math.PI),bone,0,y,.02); m.rotation.x=Math.PI/2; m.scale.y=.45;}
+  return o;
 }
 
 // ИГРОК И ФИЗИКА
 const me=monkey(0x9a6233); me.g.visible=false;
 const hands=[{},{}];
+const fl=new T.SpotLight(0xfff0d0,0,18,.45,.6,1); fl.target.position.set(0,0,-1); fl.add(fl.target); rig.add(fl);
 const head=()=>rig.localToWorld(cam.position.clone());
 for(const i of [0,1]){
   const ray=R.xr.getController(i), space=R.xr.getControllerGrip(i); rig.add(ray,space);
@@ -257,7 +319,7 @@ function sweep(a,b,r){
 function clear(){for(const H of hands) H.anchor=H.prev=H.last=null; me.pb=me.ph=null;}
 function physics(dt){
   const start=rig.position.clone(), held=hands.some(H=>H.anchor);
-  if(held) rig.position.y-=.003; else {v.y-=9.8*dt; rig.position.addScaledVector(v,dt);}
+  if(held) rig.position.y-=.003; else {v.y-=4.8*dt; rig.position.addScaledVector(v,dt);}
   rig.updateMatrixWorld();
   const corr=V(); let n=0, body=false;
   hands.forEach((H,i)=>{
@@ -270,7 +332,7 @@ function physics(dt){
     rig.updateMatrixWorld(); const q=head(); q.y-=off*sc;
     const c=sweep(me[key]||q,q,r*sc); if(c.hit){body=true; rig.position.add(c.p.clone().sub(q));} me[key]=c.p;
   }
-  if(n) v.lerp(rig.position.clone().sub(start).multiplyScalar(1.12/dt).clampLength(0,6.5),.5);
+  if(n) v.lerp(rig.position.clone().sub(start).multiplyScalar(1.5/dt).clampLength(0,9),.6);
   else if(body) v.multiplyScalar(.85);
 }
 function go(x,z,bg){
@@ -284,7 +346,7 @@ function setMonster(on){
   for(const H of hands) H.held=H.pull=null; go(h.x,h.z);
 }
 function reset(){
-  for(const m of [...bots,...enemies]) S.remove(m.g,...m.arms.flatMap(a=>[a.up,a.low,a.hand,a.elb,a.stump]));
+  for(const m of [...bots,...enemies]) S.remove(m.g,...m.arms.flatMap(a=>[a.m,a.hand,a.stump]));
   for(const d of drops) S.remove(d.m); drops.length=0;
   bots.length=enemies.length=0; for(const a of me.arms) a.lost=0; stun=0; setMonster(false);
 }
@@ -331,7 +393,7 @@ R.setAnimationLoop(()=>{
   for(const H of hands){
     const gp=H.src?.gamepad; if(!gp) continue;
     const sq=!!gp.buttons[1]?.pressed; H.down=sq&&!H.sq; H.sq=sq; H.fist=!!gp.buttons[0]?.pressed;
-    if(gp.buttons[4]?.pressed) exit=true; if(Math.abs(gp.axes[2]||0)>Math.abs(stick)) stick=gp.axes[2];
+    if(gp.buttons[4]?.pressed) exit=true; const bb=!!gp.buttons[5]?.pressed; if(bb&&!H.bb&&H.ray){fl.intensity=fl.intensity?0:90; H.ray.add(fl); sfx(1200,600,.05);} H.bb=bb; if(Math.abs(gp.axes[2]||0)>Math.abs(stick)) stick=gp.axes[2];
   }
   if(exit&&mode!='lobby') home();
   rig.updateMatrixWorld();
@@ -350,24 +412,29 @@ R.setAnimationLoop(()=>{
     if(!H.ray||!H.w) return;
     const a=me.arms[i], other=hands[1-i], grip=H.sq||H.fist;
     H.ray.getWorldQuaternion(a.hand.quaternion);
-    a.fingers.forEach(f=>f.forEach(j=>j.rotation.x+=((grip?-1.35:-.2)-j.rotation.x)*Math.min(1,dt*18)));
+    a.fingers.forEach(f=>f.rotation.x+=((grip?-1.5:-.25)-f.rotation.x)*Math.min(1,dt*18));
+    if(H.down&&!other.held){const k=picks.find(o=>!o.held&&o.m.position.distanceTo(H.w)<.4); if(k){H.pk=k; k.held=H; sfx(600,900,.1,'triangle',.25);}}
+    if(!H.sq&&H.pk){H.pk.held=null; H.pk.v.copy(H.vel).clampLength(0,9); H.pk=null;}
     if((sc==1&&mode!='sand')||a.lost) return;
-    if(H.down){
+    if(H.down&&!H.pk){
       const b=other.held;
       if(b){
         let best=.32; H.pull=null;
         const test=(w,kind,j,l)=>{const d=H.w.distanceTo(w); if(d<best){best=d; H.pull={b,kind,j,l,off:w.clone().sub(b.g.position)};}};
         test(b.torso.getWorldPosition(V()),'body'); test(b.head.getWorldPosition(V()),'head');
-        b.arms.forEach((arm,j)=>{if(arm.lost<1) test(arm.el,'arm',j,1); if(arm.lost<2) test(arm.sh,'arm',j,2);});
+        b.arms.forEach((arm,j)=>{if(!arm.lost) test(arm.hand.position,'arm',j,1); if(arm.lost<2) test(arm.el,'arm',j,2);});
       } else {H.held=bots.find(o=>o.torso.getWorldPosition(V()).distanceTo(H.w)<.42); if(H.held) sfx(500,950,.16,'triangle',.25);}
     }
     if(!H.sq){if(H.held) H.held.vel.copy(H.vel).clampLength(0,7); H.held=H.pull=null;}
     if(H.held) H.held.g.position.copy(H.w).add(V(0,.38,0));
     if(H.pull){
-      const {b,kind,j,l,off}=H.pull, d=H.w.clone().sub(b.g.position).sub(off);
-      if(d.length()>.35){
-        if(kind=='arm') tear(b,j,l); else rip(b,kind=='head'?'head':Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d);
-        H.pull=null; buzz(H);
+      const {b,kind,j,l,off}=H.pull;
+      if(kind=='arm'){
+        const ar=b.arms[j]; ar.ext=H.w.clone();
+        if(H.w.distanceTo(ar.sh)>1){tear(b,j,l); ar.ext=null; H.pull=null; buzz(H);}
+      } else {
+        const d=H.w.clone().sub(b.g.position).sub(off);
+        if(d.length()>.35){rip(b,kind=='head'?'head':Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d); H.pull=null; buzz(H);}
       }
     }
     if(H.fist&&!H.held&&H.vel.length()>1.3) for(const b of bots){
@@ -382,12 +449,13 @@ R.setAnimationLoop(()=>{
     b.p=Math.max(0,b.p-dt*4); b.o.position.z=b.z-.055*Math.sin(b.p*Math.PI);
   }
   bots.forEach((b,i)=>{
-    b.cd-=dt; const g=b.g.position, held=hands.some(H=>H.held==b);
-    if(!held){b.vel.y-=9.8*dt; g.copy(sweep(g,g.clone().addScaledVector(b.vel,dt),.25).p); if(g.y<=.65){g.y=.65; b.vel.multiplyScalar(.85); b.vel.y=0;}}
-    b.g.rotation.y=Math.atan2(g.x-p.x,g.z-p.z); b.g.updateMatrixWorld();
-    pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.36,-.6,-.12+(held?Math.sin(time*12+s)*.25:0)))));
-    b.arms.forEach(a=>a.hand.quaternion.copy(b.g.quaternion));
-    b.mouth.scale.y=held||Math.sin(time*.9+i*2)>.6?.008+.028*Math.abs(Math.sin(time*13)):.008;
+    b.cd-=dt; const g=b.g.position, held=hands.some(H=>H.held==b), lay=b.dead&&!held;
+    if(!held){b.vel.y-=9.8*dt; g.copy(sweep(g,g.clone().addScaledVector(b.vel,dt),.25).p); const fy=lay?.3:.65; if(g.y<=fy){g.y=fy; b.vel.multiplyScalar(.85); b.vel.y=0;}}
+    if(!b.dead) b.g.rotation.y=Math.atan2(g.x-p.x,g.z-p.z);
+    b.g.rotation.x+=((lay?-1.5:0)-b.g.rotation.x)*Math.min(1,dt*5); b.g.updateMatrixWorld();
+    pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.36,-.6,-.12))));
+    b.arms.forEach(a=>{a.hand.quaternion.copy(b.g.quaternion); a.fingers.forEach(f=>f.rotation.x=-.3);});
+    b.mouth.scale.y=!b.dead&&(held||Math.sin(time*.9+i*2)>.6)?.008+.028*Math.abs(Math.sin(time*13)):.008;
   });
   enemies.forEach(e=>{
     e.cd-=dt; const g=e.g.position, d=V(p.x-g.x,0,p.z-g.z), near=d.length()<1.2&&Math.abs(p.y-g.y)<1.3; d.normalize();
@@ -396,7 +464,7 @@ R.setAnimationLoop(()=>{
     e.g.updateMatrixWorld();
     const has=stun>0&&grabber==e;
     pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.15,-.35,-.6):V(s*.42,-.45+Math.sin(time*6+s*1.5)*.2,-.35))));
-    e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.fingers.forEach(f=>f.forEach(j=>j.rotation.x=-1.1));});
+    e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.fingers.forEach(f=>f.rotation.x=-1.4);});
     e.mouth.scale.y=.01+.03*Math.abs(Math.sin(time*5));
   });
   if(stun>0){
@@ -414,6 +482,24 @@ R.setAnimationLoop(()=>{
   }
   for(let i=1;i<1800;i+=3) sp[i]=(sp[i]-dt*.5+6)%6; sg.attributes.position.needsUpdate=true;
   bulbs.forEach((m,i)=>m.emissiveIntensity=1+Math.sin(time*3+i*2));
+  const pv=p.clone().sub(lastP||p).divideScalar(dt);
+  for(const d of doors){
+    const n=d.p.getWorldDirection(V());
+    for(const [q,vq] of [...hands.map(H=>[H.w,H.vel]),[p,pv]]){
+      if(!q||!vq) continue;
+      const l=d.p.worldToLocal(q.clone());
+      if(Math.abs(l.z)<.3&&l.x*d.dir>.05&&l.x*d.dir<1&&Math.abs(l.y)<1.5) d.w=Math.max(-6,Math.min(6,-vq.dot(n)/l.x));
+    }
+    d.w+=(-16*d.th-2.2*d.w)*dt; d.th=Math.max(-1.7,Math.min(1.7,d.th+d.w*dt)); d.p.rotation.y=d.th; d.p.updateMatrixWorld();
+  }
+  lastP=p;
+  for(const k of picks){
+    const o=k.m.position;
+    if(k.held){o.copy(k.held.w||o); k.t=0; continue;}
+    k.v.y-=5*dt; const c=sweep(o,o.clone().addScaledVector(k.v,dt),k.s*.5); o.copy(c.p); if(c.hit) k.v.multiplyScalar(.5);
+    if(o.y<k.s*.5){o.y=k.s*.5; k.v.x*=.8; k.v.z*=.8; k.v.y=0;}
+    if((k.t+=dt)>10&&o.distanceTo(k.home)>.3){o.copy(k.home); k.v.set(0,0,0);}
+  }
   sun.position.set(p.x+3,p.y+9,p.z+4); sun.target.position.copy(p); sun.target.updateMatrixWorld();
   R.render(S,cam);
 });
