@@ -68,8 +68,9 @@ function pbr(kind,seed=1,opts={}){
   };
   const grain=(g,n,a=.08)=>{for(let i=0;i<n;i++){fill(g,r()<.5?`rgba(0,0,0,${a})`:`rgba(255,255,255,${a})`,r()*sz,r()*sz,2,2);}};
 
-  fill(hc,gray(145),0,0,sz,sz);
-  fill(rc,gray(185),0,0,sz,sz);
+  fill(hg,gray(145),0,0,sz,sz);
+  fill(rg,gray(185),0,0,sz,sz);
+
 
   if(kind==='parquet'){
     fill(ag,'#b8824c',0,0,sz,sz); fill(rg,gray(120),0,0,sz,sz);
