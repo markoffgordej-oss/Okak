@@ -256,4 +256,1265 @@ box(-2.5,2,-5.75,3,4,.5,modesWallMat,2.5); box(2.5,2,-5.75,3,4,.5,modesWallMat,2
 box(0,-.5,-9.5,8,1,9,modesFloorMat,2);
 box(0,4.5,-9.5,8,1,9,ceilMat,2.5);
 box(-4.5,2,-9.5,1,4,9,modesWallMat,2.5);
-box(4.5,2,-9.5,1,4,9,modesWallMat
+box(4.5,2,-9.5,1,4,9,modesWallMat,2.5);
+box(0,2,-14,10,4,1,modesWallMat,2.5);
+
+for(const [x,z,w,d] of [[-4.96,0,.08,9.84],[4.96,0,.08,9.84],[0,4.96,9.84,.08],[-3.06,-4.96,3.72,.08],[3.06,-4.96,3.72,.08]]){
+  add(new T.BoxGeometry(w,.15,d),trimWood,x,.075,z);
+  add(new T.BoxGeometry(w,.11,d),trimWood,x,3.945,z);
+}
+for(const [x,z,w,d] of [[-3.96,-9.75,.08,7.34],[3.96,-9.75,.08,7.34],[0,-13.46,7.84,.08]]){
+  add(new T.BoxGeometry(w,.13,d),darkIron,x,.065,z);
+  add(new T.BoxGeometry(w,.09,d),darkIron,x,3.955,z);
+}
+
+const rug=add(new T.BoxGeometry(4.4,.024,3.6),rugMat,0,.012,.5); rug.castShadow=false;
+
+// ДВЕРНАЯ КОРОБКА + РАСПАШНЫЕ ДВЕРИ
+add(new T.BoxGeometry(.05,2.96,1.0),doorMat,-.975,1.48,-5.5);
+add(new T.BoxGeometry(.05,2.96,1.0),doorMat,.975,1.48,-5.5);
+add(new T.BoxGeometry(1.9,.05,1.0),doorMat,0,2.975,-5.5);
+for(const sz of [-4.955,-6.045]){
+  add(new RB(.18,3.06,.08,2,.015),doorMat,-1.08,1.53,sz);
+  add(new RB(.18,3.06,.08,2,.015),doorMat,1.08,1.53,sz);
+  add(new RB(2.36,.18,.09,2,.015),doorMat,0,3.07,sz);
+  add(new RB(2.48,.06,.13,2,.01),trimWood,0,3.18,sz);
+}
+const thr=add(new T.BoxGeometry(1.92,.018,1.02),darkIron,0,.009,-5.5); thr.castShadow=false;
+
+const doors=[]; let lastP=null;
+for(const [hx,dir] of [[-.94,1],[.94,-1]]){
+  const p=new T.Group(); p.position.set(hx,1.47,-5.5); S.add(p);
+  add(new RB(.92,2.88,.08,3,.015),doorMat,dir*.46,0,0,p);
+  for(const side of [-1,1]){
+    for(const py of [-.68,.62]){
+      add(new RB(.62,1.04,.02,2,.008),trimWood,dir*.46,py,side*.045,p);
+      add(new RB(.48,.88,.018,2,.006),doorMat,dir*.46,py,side*.058,p);
+    }
+    add(new RB(.06,.22,.016,2,.005),brass,dir*.80,-.08,side*.046,p);
+    add(new T.CylinderGeometry(.014,.014,.065,10),brass,dir*.80,-.03,side*.075,p).rotation.x=Math.PI/2;
+    add(new RB(.13,.026,.026,2,.01),brass,dir*.75,-.03,side*.105,p);
+  }
+  for(const hy of [-.98,0,.98]) add(new T.CylinderGeometry(.022,.022,.12,10),darkIron,0,hy,0,p);
+  doors.push({p,dir,th:0,w:0});
+}
+
+add(new RB(1.66,.86,.05,2,.02),darkIron,0,3.58,-4.96);
+sign('С НОВЫМ ГОДОМ!\nРЕЖИМЫ - ПРЯМО',0,3.58,-4.92,1.56,1);
+
+// ПОТОЛОЧНОЕ ОСВЕЩЕНИЕ
+for(const z of [-2.5,0,2.5]) add(new T.BoxGeometry(9.8,.14,.2),beamWood,0,3.93,z);
+for(const x of [-2.5,2.5]) add(new T.BoxGeometry(.2,.14,9.8),beamWood,x,3.93,0);
+{
+  const ch=new T.Group(); ch.position.set(0,4,0); S.add(ch);
+  add(new T.CylinderGeometry(.28,.22,.07,20),darkIron,0,-.035,0,ch);
+  add(new T.CylinderGeometry(.03,.03,.28,12),brass,0,-.19,0,ch);
+  add(new T.TorusGeometry(.48,.032,12,28),darkIron,0,-.34,0,ch).rotation.x=Math.PI/2;
+  const lampDiff=M(0xfff5e0,{emissive:0xffe4b8,emissiveIntensity:1.7,roughness:.25});
+  add(new T.SphereGeometry(.14,16,12),lampDiff,0,-.34,0,ch);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3, cx=Math.cos(a)*.48, cz=Math.sin(a)*.48;
+    add(new T.CylinderGeometry(.012,.012,.46,8),brass,cx*.5,-.34,cz*.5,ch).rotation.set(Math.PI/2,0,-a+Math.PI/2);
+    add(new T.SphereGeometry(.065,12,10),lampDiff,cx,-.29,cz,ch);
+  }
+}
+const spotDiff=M(0xfff6e8,{emissive:0xffebc8,emissiveIntensity:1.6,roughness:.25});
+for(const x of [-3.2,3.2]) for(const z of [-3.2,3.2]){
+  add(new T.CylinderGeometry(.20,.22,.04,18),darkIron,x,3.98,z);
+  add(new T.CylinderGeometry(.15,.15,.03,16),spotDiff,x,3.955,z);
+}
+const lobbyLight1=new T.PointLight(0xfff1dc,18,22,1.25); lobbyLight1.position.set(0,3.45,.4); S.add(lobbyLight1);
+const lobbyLight2=new T.PointLight(0xffe9cc,10,18,1.3); lobbyLight2.position.set(2.8,3.45,-2.6); S.add(lobbyLight2);
+
+const ledDiff=M(0xeaf5ff,{emissive:0xd4ebff,emissiveIntensity:1.75,roughness:.2});
+for(const z of [-7.2,-9.6,-12.0]){
+  add(new RB(3.4,.07,.50,2,.015),darkIron,0,3.96,z);
+  add(new T.BoxGeometry(3.16,.024,.34),ledDiff,0,3.92,z);
+}
+const cool1=new T.PointLight(0xdceeff,16,18,1.25); cool1.position.set(0,3.45,-7.6); S.add(cool1);
+const cool2=new T.PointLight(0xdceeff,16,18,1.25); cool2.position.set(0,3.45,-11.8); S.add(cool2);
+
+// ЁЛКА, ГИРЛЯНДЫ, КАМИН
+box(-3.5,.3,-3.5,.3,.6,.3,bark);
+[0,1,2].forEach(i=>{
+  const r=.95-i*.22, y=.95+i*.55;
+  add(new T.ConeGeometry(r,.95,14),pine,-3.5,y,-3.5);
+  const b=r*.68; addSolid(-3.5-b,y-.44,-3.5-b,-3.5+b,y+.35,-3.5+b);
+});
+const bulbs=[0xff3344,0xffcc22,0x33aaff].map(c=>M(c,{emissive:c,roughness:.25})), bulb=new T.OctahedronGeometry(.028).scale(1,1.7,1);
+for(let i=0;i<36;i++){const y=.62+i*.046, r=.95-(y-.62)*.42; add(bulb,bulbs[i%3],-3.5+Math.cos(i*1.1)*r,y,-3.5+Math.sin(i*1.1)*r);}
+for(const z of [-4.90,4.90]){
+  const pts=[]; for(let i=0;i<=40;i++){const y=3.26-.18*Math.sin((i%8)/8*Math.PI); pts.push(V(-4.85+i*.242,y,z)); if(i%2) add(bulb,bulbs[i%3],-4.85+i*.242,y-.05,z);}
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),100,.007,5),M(0x0f3a1c),0,0,0);
+}
+add(new T.OctahedronGeometry(.16),M(0xffe066,{emissive:0xffb822,emissiveIntensity:1.6}),-3.5,2.62,-3.5);
+
+// ПОДАРКИ С ФИЗИКОЙ И КОЛЛИЗИЯМИ
+const picks=[];
+function gift(x,z,s,c,seed){
+  const g=new T.Group(); g.position.set(x,s/2,z); S.add(g);
+  add(new RB(s,s,s,3,s*.06),mat(c,'paper',seed,{roughness:.38,bumpScale:.01}),0,0,0,g);
+  add(new RB(s*.16,s*1.022,s*1.022,2,.008),gold,0,0,0,g);
+  add(new RB(s*1.034,s*1.034,s*.16,2,.008),gold,0,0,0,g);
+  for(const k of [-1,1]) add(new T.TorusGeometry(s*.11,s*.033,8,16),gold,k*s*.1,s*.59,0,g).rotation.z=k*.7;
+  add(new T.SphereGeometry(s*.058,10,8),gold,0,s*.54,0,g);
+  picks.push({m:g,home:g.position.clone(),v:V(),av:V(),t:0,s,held:null,noCol:0,box:new T.Box3()});
+}
+[[-2.5,-3.9,.4,'#d62f3a',31],[-3.9,-2.4,.55,'#2f80ed',32],[-2.7,-2.7,.3,'#27ae60',33],[3,-4,.45,'#9b51e0',34],[4.2,-1.8,.5,'#f2c94c',35],[1.6,3.6,.35,'#ec6fa8',36],[-3.8,3.6,.5,'#e67e22',37],[2.2,-1.2,.3,'#2ec4b6',38]].forEach(a=>gift(...a));
+box(3.8,.5,-3,1,1,1,wood,1);
+
+box(-4.8,.6,1,.4,1.2,1.6,brick,1.6);
+box(-4.83,2.6,1,.34,2.8,1.14,brick,1.6);
+box(-4.74,1.25,1,.54,.1,1.8,doorMat,1.5);
+add(new T.BoxGeometry(.05,.72,1.02),M(0x100b0c,{roughness:1}),-4.58,.38,1);
+for(const [dz,ry] of [[.85,.35],[1.12,-.3],[1.0,.05]]) add(new T.CylinderGeometry(.055,.065,.52,8),bark,-4.52,.14,dz).rotation.set(Math.PI/2,0,ry);
+const flames=[];
+for(const [z,h,c] of [[.72,.42,0xff7711],[1.0,.52,0xffaa22],[1.28,.40,0xff6611]]){
+  const f=add(new T.ConeGeometry(.12,h,8),M(c,{emissive:c,emissiveIntensity:1.7,roughness:.3}),-4.50,.18+h*.4,z);
+  flames.push({m:f,base:f.position.y,h});
+}
+const fire=new T.PointLight(0xff9444,10,12,1.4); fire.position.set(-3.8,1.15,1); S.add(fire);
+
+// КАРТЫ (ЗАКРЫТЫЕ УГЛЫ + НЕВИДИМЫЕ ГРАНИЦЫ НАД ЛЕСОМ, ЧТОБЫ НЕ ВЫПРЫГИВАТЬ ЗА КАРТУ)
+const maps=[{x:40,bg:0x0b1630,name:'ЛЕС'},{x:-40,bg:0x1a0e10,name:'ФАБРИКА'}];
+box(40,-.5,0,18,1,18,snow,3);
+for(const [x,z,w,d] of [[-9.5,0,1,20],[9.5,0,1,20],[0,-9.5,20,1],[0,9.5,20,1]]){
+  box(40+x,2.5,z,w,5,d,rock,3);
+  box(-40+x,2.5,z,w,5,d,brick,2.5);
+}
+// Невидимые высокие стены и потолок в лесу (небо видно, но вылететь за карту невозможно)
+addSolid(30,5,-10,31,14,10); addSolid(49,5,-10,50,14,10);
+addSolid(30,5,-10,50,14,-9); addSolid(30,5,9,50,14,10);
+addSolid(30,11.5,-10,50,13,10);
+
+for(const [x,z] of [[-6,-5],[-2,-2],[3,-6],[6,-1],[-5,2],[5,4],[1,0],[-1,-7]]){
+  add(new T.CylinderGeometry(.22,.44,4,12),bark,40+x,2,z);
+  addSolid(40+x-.34,0,z-.34,40+x+.34,4,z+.34);
+  for(let i=0;i<4;i++){
+    const r=1.5-i*.3, h=2.7+i*.65;
+    add(new T.ConeGeometry(r,1.2,14),pine,40+x,h,z);
+    add(new T.ConeGeometry(r*.48,.56,14),snow,40+x,h+.34,z);
+    const b=r*.68; addSolid(40+x-b,h-.55,z-b,40+x+b,h+.22,z+b);
+  }
+}
+for(const [x,z,r] of [[-7,6,1.6],[7,7,2],[-3,-8,1.4],[8,-7,1.8],[2,3,1]]){
+  add(new T.SphereGeometry(r,20,12),snow,40+x,0,z).scale.y=.22;
+  const b=r*.72; addSolid(40+x-b,0,z-b,40+x+b,r*.2,z+b);
+}
+box(36,1.2,-3.5,4,.3,.5,bark); box(44.5,1.8,-3.5,3,.3,.5,bark);
+box(40,.35,-4,1.6,.7,1.2,rock); box(47,.6,2,2,1.2,2,rock); box(33,.5,-7,2.5,1,2,rock);
+add(new T.SphereGeometry(1.1,20,16),new T.MeshBasicMaterial({color:0xfff6d5,fog:false}),48,14,-18).castShadow=false;
+const sg=new T.BufferGeometry(), sp=new Float32Array(1800);
+for(let i=0;i<1800;i+=3) sp.set([31+Math.random()*18,Math.random()*6,Math.random()*18-9],i);
+sg.setAttribute('position',new T.BufferAttribute(sp,3)); S.add(new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.038})));
+
+box(-40,-.5,0,18,1,18,metal,2.4); box(-40,5.5,0,20,1,20,brick,2.8);
+for(const [x,z] of [[-5,-4],[5,-4],[-5,3],[5,3]]) box(-40+x,2.5,z,.8,5,.8,metal,2);
+box(-40,1.7,-6,12,.25,1.4,metal); box(-33,3,1,3,.25,4,metal); box(-40,3.8,1,18,.25,.25,metal);
+for(const [x,y,z,s] of [[-2,.5,-2,1],[-1,.35,-1,.7],[2.5,.6,0,1.2],[2.5,1.55,0,.7],[-6,.75,-1,1.5],[6,.5,-7,1]]) box(-40+x,y,z,s,s,s,wood,s);
+for(const [x,z] of [[-7,4],[-6.2,4.5],[7,-4],[6.5,3],[1,-5]]){
+  add(new T.CylinderGeometry(.42,.42,1.1,20),rust,-40+x,.55,z);
+  for(const y of [.2,.55,.9]) add(new T.TorusGeometry(.43,.03,8,24),darkIron,-40+x,y,z).rotation.x=Math.PI/2;
+  addSolid(-40.42+x,0,z-.42,-39.58+x,1.1,z+.42);
+}
+const facBulbMat=M(0xffb566,{emissive:0xff7733,emissiveIntensity:1.9});
+for(const [fx,fz] of [[-44,-3],[-36,-3],[-44,3],[-36,3]]){
+  add(new T.CylinderGeometry(.03,.03,.65,8),darkIron,fx,4.68,fz);
+  add(new T.ConeGeometry(.42,.24,16),darkIron,fx,4.3,fz);
+  add(new T.SphereGeometry(.11,12,8),facBulbMat,fx,4.16,fz);
+}
+const facL1=new T.PointLight(0xff6b44,20,20,1.25); facL1.position.set(-44,3.8,-2); S.add(facL1);
+const facL2=new T.PointLight(0xffb078,18,20,1.25); facL2.position.set(-36,3.8,2); S.add(facL2);
+
+// ЦЕЛЬНАЯ БЕСШОВНАЯ РУКА С 3 ПАЛЬЦАМИ (ЕДИНЫЙ ВОДОНЕПРОНИЦАЕМЫЙ МЕШ БЕЗ СТЫКОВ)
+let blood=true, sc=1, mode='lobby', map=0, count=1, stun=0, grabber=null, time=0, turned=false;
+const bots=[], enemies=[], drops=[], corpses=[], gore=[], v=V();
+const N_ARM=14, N_PALM=3, K_RING=N_ARM+N_PALM, NS=12, NF=4;
+const ARM_VERTS=(K_RING+1)*(NS+1), BASE_K=K_RING*(NS+1), W_A=ARM_VERTS, W_B=ARM_VERTS+1;
+const FDEFS=[
+  {base:[BASE_K+0,BASE_K+1,BASE_K+2,W_A,BASE_K+10,BASE_K+11], cx:.040, splay:.15, len:.90, r:.0172},
+  {base:[W_A,BASE_K+2,BASE_K+3,BASE_K+4,W_B,BASE_K+8,BASE_K+9,BASE_K+10], cx:0, splay:0, len:1.06, r:.0182},
+  {base:[W_B,BASE_K+4,BASE_K+5,BASE_K+6,BASE_K+7,BASE_K+8], cx:-.040, splay:-.15, len:.90, r:.0172}
+];
+let TOTAL_ARM_V=ARM_VERTS+2;
+for(const f of FDEFS){f.start=TOTAL_ARM_V; f.m=f.base.length; f.tip=f.start+NF*f.m; TOTAL_ARM_V=f.tip+1;}
+const clawGeo=new T.ConeGeometry(.011,.05,8).rotateX(-Math.PI/2);
+
+function armGeo(){
+  const g=new T.BufferGeometry(), uv=new Float32Array(TOTAL_ARM_V*2), ix=[];
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(TOTAL_ARM_V*3),3));
+  for(let i=0;i<=K_RING;i++) for(let j=0;j<=NS;j++){
+    uv.set([j/NS*2,i/K_RING*3.0],(i*(NS+1)+j)*2);
+    if(i<K_RING&&j<NS){const a=i*(NS+1)+j, b=a+NS+1; ix.push(a,b,a+1,b,b+1,a+1);}
+  }
+  uv.set([.5,3.05],W_A*2); uv.set([1.5,3.05],W_B*2);
+  for(const f of FDEFS){
+    const M0=f.m;
+    for(let r=0;r<NF;r++){
+      for(let j=0;j<M0;j++){
+        const jn=(j+1)%M0;
+        const a=r===0?f.base[j]:f.start+(r-1)*M0+j;
+        const c=r===0?f.base[jn]:f.start+(r-1)*M0+jn;
+        const b=f.start+r*M0+j, d=f.start+r*M0+jn;
+        ix.push(a,b,c,b,d,c);
+        uv.set([j/M0*.75,3.05+(r+1)*.16],b*2);
+      }
+    }
+    const last=f.start+(NF-1)*M0;
+    for(let j=0;j<M0;j++) ix.push(last+j,f.tip,last+(j+1)%M0);
+    uv.set([.35,3.8],f.tip*2);
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2)); g.setIndex(ix); return g;
+}
+
+const _pts=Array.from({length:N_ARM+1},()=>V()), _tgs=Array.from({length:N_ARM+1},()=>V());
+const _rts=Array.from({length:N_ARM+1},()=>V()), _ups=Array.from({length:N_ARM+1},()=>V());
+const _qTmp=new T.Quaternion(), _hFwd=V(), _hRight=V(), _hUp=V(), _proj=V(), _ctl=V(), _cur=V(), _dir=V(), _uDir=V(), _rTmp=V(), _fFwd0=V(), _fRight=V(), _pRt=V(), _pUp=V(), _knuck=V();
+
+function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,tipsOut=null){
+  const pos=g.attributes.position;
+  _hFwd.set(0,0,-1).applyQuaternion(handQuat).normalize();
+  _hRight.set(1,0,0).applyQuaternion(handQuat).normalize();
+  _hUp.set(0,1,0).applyQuaternion(handQuat).normalize();
+
+  const wrist=lost?el:palmPos.clone().addScaledVector(_hFwd,-.052*s);
+  if(lost) _ctl.lerpVectors(sh,el,.5);
+  else _ctl.copy(el).multiplyScalar(2).addScaledVector(sh,-.5).addScaledVector(wrist,-.5);
+
+  // 1. Вдоль руки (плечо -> локоть -> запястье)
+  for(let i=0;i<=N_ARM;i++){
+    const t=i/N_ARM, u=1-t;
+    _pts[i].set(0,0,0).addScaledVector(sh,u*u).addScaledVector(_ctl,2*u*t).addScaledVector(wrist,t*t);
+    _tgs[i].copy(_ctl).sub(sh).multiplyScalar(u).addScaledVector(_rTmp.copy(wrist).sub(_ctl),t);
+    if(_tgs[i].lengthSq()<1e-6) _tgs[i].set(0,-1,0); else _tgs[i].normalize();
+  }
+
+  // 2. Плавный перенос осей без перекручивания
+  const ref=Math.abs(_tgs[0].y)<.92?Y:_rTmp.set(1,0,0);
+  _rts[0].crossVectors(_tgs[0],ref).normalize();
+  _ups[0].crossVectors(_rts[0],_tgs[0]).normalize();
+  for(let i=1;i<=N_ARM;i++){
+    const dot=_tgs[i-1].dot(_tgs[i]);
+    if(dot>-.999){_qTmp.setFromUnitVectors(_tgs[i-1],_tgs[i]); _rts[i].copy(_rts[i-1]).applyQuaternion(_qTmp);}
+    else _rts[i].copy(_rts[i-1]);
+    _rts[i].addScaledVector(_tgs[i],-_rts[i].dot(_tgs[i])).normalize();
+    _ups[i].crossVectors(_rts[i],_tgs[i]).normalize();
+  }
+
+  // 3. Докручивание предплечья под поворот кисти
+  if(!lost){
+    _proj.copy(_hRight).addScaledVector(_tgs[N_ARM],-_hRight.dot(_tgs[N_ARM]));
+    if(_proj.lengthSq()>.04){
+      _proj.normalize();
+      const ang=Math.atan2(_proj.dot(_ups[N_ARM]),_proj.dot(_rts[N_ARM]));
+      for(let i=1;i<=N_ARM;i++){
+        const w=i/N_ARM, sm=w*w*(3-2*w), c=Math.cos(ang*sm), sn=Math.sin(ang*sm);
+        const rx=_rts[i].x, ry=_rts[i].y, rz=_rts[i].z, ux=_ups[i].x, uy=_ups[i].y, uz=_ups[i].z;
+        _rts[i].set(rx*c+ux*sn,ry*c+uy*sn,rz*c+uz*sn);
+        _ups[i].set(-rx*sn+ux*c,-ry*sn+uy*c,-rz*sn+uz*c);
+      }
+    }
+  }
+
+  // 4. Кольца самой руки
+  for(let i=0;i<=N_ARM;i++){
+    const t=i/N_ARM;
+    let r=(.058-.017*t+.004*Math.sin(t*Math.PI))*s;
+    if(i===0) r=.008*s;
+    else if(lost&&i===N_ARM) r=.005*s;
+    else if(lost&&i===N_ARM-1) r=.036*s;
+    const p=_pts[i], rt=_rts[i], up=_ups[i];
+    for(let j=0;j<=NS;j++){
+      const a=j/NS*6.2831853, ca=Math.cos(a)*r, sa=Math.sin(a)*r;
+      pos.setXYZ(i*(NS+1)+j,p.x+ca*rt.x+sa*up.x,p.y+ca*rt.y+sa*up.y,p.z+ca*rt.z+sa*up.z);
+    }
+  }
+
+  if(lost){
+    const p=_pts[N_ARM];
+    for(let idx=(N_ARM+1)*(NS+1);idx<TOTAL_ARM_V;idx++) pos.setXYZ(idx,p.x,p.y,p.z);
+  } else {
+    // 5. Плавная ладонь (3 кольца от запястья до костяшек)
+    const palmSpec=[[.020,.048,.036],[.023,.058,.032],[.022,.063,.029]];
+    _knuck.copy(wrist);
+    for(let p=1;p<=N_PALM;p++){
+      const w=p/N_PALM, [step,rx0,ry0]=palmSpec[p-1];
+      _knuck.addScaledVector(_hFwd,step*s);
+      _pRt.lerpVectors(_rts[N_ARM],_hRight,w).normalize();
+      _pUp.lerpVectors(_ups[N_ARM],_hUp,w);
+      _pUp.addScaledVector(_pRt,-_pUp.dot(_pRt)).normalize();
+      const rx=rx0*s, ry=ry0*s, ringOff=(N_ARM+p)*(NS+1);
+      for(let j=0;j<=NS;j++){
+        const a=j/NS*6.2831853, ca=Math.cos(a)*rx, sa=Math.sin(a)*ry;
+        pos.setXYZ(ringOff+j,_knuck.x+ca*_pRt.x+sa*_pUp.x,_knuck.y+ca*_pRt.y+sa*_pUp.y,_knuck.z+ca*_pRt.z+sa*_pUp.z);
+      }
+    }
+    // 6. Перепонки между тремя пальцами
+    const setMid=(dst,ia,ib)=>{
+      pos.setXYZ(dst,(pos.getX(ia)+pos.getX(ib))*.5-_hFwd.x*.004*s,(pos.getY(ia)+pos.getY(ib))*.5-_hFwd.y*.004*s,(pos.getZ(ia)+pos.getZ(ib))*.5-_hFwd.z*.004*s);
+    };
+    setMid(W_A,BASE_K+2,BASE_K+10);
+    setMid(W_B,BASE_K+4,BASE_K+8);
+
+    // 7. Три цельных пальца, плавно выходящие из ладони
+    const fSteps=[.020,.023,.020,.011], fRads=[1.02,.88,.76,.46], fBends=[.26,.78,1.38,1.65];
+    FDEFS.forEach((f,fi)=>{
+      const cs=Math.cos(f.splay), sn=Math.sin(f.splay);
+      _fFwd0.set(0,0,0).addScaledVector(_hFwd,cs).addScaledVector(_hRight,sn).normalize();
+      _fRight.set(0,0,0).addScaledVector(_hRight,cs).addScaledVector(_hFwd,-sn).normalize();
+      _cur.copy(_knuck).addScaledVector(_hRight,f.cx*s);
+      const M0=f.m;
+      for(let r=0;r<NF;r++){
+        const bend=fBends[r]*curl, cb=Math.cos(-bend), sb=Math.sin(-bend);
+        _dir.set(0,0,0).addScaledVector(_fFwd0,cb).addScaledVector(_hUp,sb);
+        _uDir.set(0,0,0).addScaledVector(_hUp,cb).addScaledVector(_fFwd0,-sb);
+        _cur.addScaledVector(_dir,fSteps[r]*f.len*s);
+        const rad=f.r*fRads[r]*s, off=f.start+r*M0;
+        for(let j=0;j<M0;j++){
+          const a=j/M0*6.2831853, ca=Math.cos(a)*rad, sa=Math.sin(a)*rad;
+          pos.setXYZ(off+j,_cur.x+ca*_fRight.x+sa*_uDir.x,_cur.y+ca*_fRight.y+sa*_uDir.y,_cur.z+ca*_fRight.z+sa*_uDir.z);
+        }
+      }
+      const tx=_cur.x+_dir.x*.006*f.len*s, ty=_cur.y+_dir.y*.006*f.len*s, tz=_cur.z+_dir.z*.006*f.len*s;
+      pos.setXYZ(f.tip,tx,ty,tz);
+      if(tipsOut){tipsOut[fi].p.set(tx,ty,tz); tipsOut[fi].d.copy(_dir);}
+    });
+  }
+
+  pos.needsUpdate=true;
+  g.computeVertexNormals();
+  // Сглаживаем шов UV вдоль руки и ладони
+  const nm=g.attributes.normal;
+  for(let i=0;i<=K_RING;i++){
+    const a=i*(NS+1), b=a+NS;
+    const nx=nm.getX(a)+nm.getX(b), ny=nm.getY(a)+nm.getY(b), nz=nm.getZ(a)+nm.getZ(b);
+    const l=Math.hypot(nx,ny,nz)||1;
+    nm.setXYZ(a,nx/l,ny/l,nz/l); nm.setXYZ(b,nx/l,ny/l,nz/l);
+  }
+  nm.needsUpdate=true;
+}
+
+// СКУЛЬПТУРНАЯ ПЛАВНАЯ ГОЛОВА И ТУЛОВИЩЕ ОБЕЗЬЯН (БЕЗ СТЫКОВ РАЗНЫХ ФИГУР)
+const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0))); return t*t*(3-2*t);};
+function makeHeadGeo(furHex,skinHex){
+  const g=new T.SphereGeometry(.17,32,24), pos=g.attributes.position, n=pos.count;
+  const cols=new Float32Array(n*3), fc=new T.Color(furHex), sc0=new T.Color(skinHex), tmp=new T.Color();
+  for(let i=0;i<n;i++){
+    let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const len=Math.hypot(x,y,z)||1, nx=x/len, ny=y/len, nz=z/len;
+    // Плавный выступ морды, щёк и надбровной дуги в одном меше
+    const front=smoothstep(.1,.75,-nz);
+    const muzzle=front*smoothstep(.25,-.18,ny)*smoothstep(.75,.15,Math.abs(nx));
+    const cheeks=smoothstep(.0,.6,-nz)*smoothstep(.55,.15,Math.abs(ny+.08))*smoothstep(.35,.85,Math.abs(nx));
+    const brow=front*smoothstep(.28,.55,ny)*smoothstep(.72,.45,ny)*smoothstep(.8,.1,Math.abs(nx));
+    const eyeSocket=front*smoothstep(.36,.08,Math.hypot(Math.abs(nx)-.34,ny-.22));
+    const neckBlend=smoothstep(-.72,-.98,ny);
+    x*=(1+.06*cheeks-.08*neckBlend);
+    y*=(1+.04*smoothstep(.3,.9,ny)+.05*neckBlend);
+    z-=(.052*muzzle+.015*brow-.012*eyeSocket);
+    pos.setXYZ(i,x,y,z);
+    // Мягкий плавный переход цвета меха в маску лица (глаза + морда)
+    const eyeMask=front*smoothstep(.62,.34,Math.hypot(nx/1.05,(ny-.20)/.52));
+    const muzMask=front*smoothstep(.66,.38,Math.hypot(nx/1.08,(ny+.30)/.62));
+    const mask=Math.max(eyeMask,muzMask);
+    tmp.copy(fc).lerp(sc0,mask);
+    cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
+  }
+  g.setAttribute('color',new T.BufferAttribute(cols,3));
+  g.computeVertexNormals();
+  return g;
+}
+function makeTorsoGeo(furHex,skinHex){
+  const g=new T.SphereGeometry(.24,32,24), pos=g.attributes.position, n=pos.count;
+  const cols=new Float32Array(n*3), fc=new T.Color(furHex), bc=new T.Color(furHex).lerp(new T.Color(skinHex),.26), tmp=new T.Color();
+  for(let i=0;i<n;i++){
+    let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const len=Math.hypot(x,y,z)||1, nx=x/len, ny=y/len, nz=z/len;
+    const shoulders=smoothstep(-.1,.65,ny)*smoothstep(.95,.45,ny);
+    const waist=smoothstep(.1,-.75,ny);
+    const neckRise=smoothstep(.74,.99,ny);
+    x*=(1+.13*shoulders-.12*waist-.35*neckRise);
+    y=y*1.14+.075*neckRise;
+    z*=(.86+.10*smoothstep(.0,.7,-nz)*shoulders-.30*neckRise);
+    pos.setXYZ(i,x,y,z);
+    const belly=smoothstep(.2,.85,-nz)*smoothstep(.7,.2,Math.abs(nx))*smoothstep(.75,.15,Math.abs(ny+.05));
+    tmp.copy(fc).lerp(bc,belly);
+    cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
+  }
+  g.setAttribute('color',new T.BufferAttribute(cols,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function monkey(col,s=1,evil=false){
+  const g=new T.Group(); S.add(g); g.scale.setScalar(s);
+  const skinCol=evil?0x6a525e:0xf4c497;
+  const F=M(col,{map:furT,bumpMap:furT,bumpScale:.02,roughness:.92});
+  const Fv=M(0xffffff,{map:furT,bumpMap:furT,bumpScale:.02,roughness:.90,vertexColors:true});
+  const K=M(skinCol,{roughness:.58}), B=M(0x14090a,{roughness:.18}), W=M(0xffffff,{roughness:.25}), red=M(0xd62f3a,{map:furT,bumpMap:furT,bumpScale:.018,roughness:.9});
+
+  const torso=add(makeTorsoGeo(col,skinCol),Fv,0,-.38,0,g); torso.userData.r=.25;
+  const head=add(makeHeadGeo(col,skinCol),Fv,0,0,0,g); head.userData.r=.175;
+  const ball=(r,m,x,y,z,p=head)=>add(new T.SphereGeometry(r,16,12),m,x,y,z,p);
+
+  for(const x of [-1,1]){
+    // Глаза плавно утоплены в глазницы
+    ball(.040,evil?M(0xff2a00,{emissive:0xff2a00,emissiveIntensity:1.6}):W,x*.056,.038,-.138);
+    ball(.019,B,x*.052,.036,-.170); ball(.006,W,x*.046,.044,-.186);
+    // Плавные уши
+    const ear=ball(.068,F,x*.164,.012,-.008); ear.scale.set(.85,1.02,.38); ear.rotation.y=x*.25;
+    const earIn=ball(.042,K,x*.166,.012,-.024); earIn.scale.set(.75,.9,.28); earIn.rotation.y=x*.25;
+    // Ноздри на скульптурной морде
+    const nos=ball(.010,B,x*.020,-.028,-.206); nos.scale.set(1,.7,.6);
+    // Клыки у монстра
+    if(evil){
+      add(new T.ConeGeometry(.012,.042,8),W,x*.024,-.092,-.202,head).rotation.x=Math.PI;
+      const horn=add(new T.ConeGeometry(.038,.17,12),M(0xd8ccb0,{roughness:.45}),x*.095,.17,-.02,head);
+      horn.rotation.set(.18,0,-x*.48);
+    }
+  }
+  const mouth=ball(1,B,0,-.076,-.202); mouth.scale.set(.052,.009,.014);
+  if(!evil){
+    const h=new T.Group(); h.position.set(0,.135,.01); h.rotation.set(-.08,0,-.26); head.add(h);
+    add(new T.TorusGeometry(.108,.026,10,24),W,0,0,0,h).rotation.x=Math.PI/2;
+    add(new T.ConeGeometry(.102,.21,18),red,0,.105,0,h); ball(.036,W,0,.215,0,h);
+    const scarf=add(new T.TorusGeometry(.138,.038,10,24),red,0,-.155,0,g); scarf.rotation.x=Math.PI/2;
+  }
+
+  // Эластичная шея (видна при растягивании головы!)
+  const neckBridge=add(new T.CylinderGeometry(.062,.088,1,14,1),meat,0,-.12,0,g);
+  neckBridge.visible=false; neckBridge.castShadow=false;
+
+  const arms=[-1,1].map(x=>{
+    const m=new T.Mesh(armGeo(),F); m.frustumCulled=false; m.castShadow=m.receiveShadow=true; S.add(m);
+    const hand=new T.Group(); S.add(hand);
+    const tips=evil?FDEFS.map(()=>({p:V(),d:V(),claw:add(clawGeo,B,0,0,0)})):null;
+    const stump=add(new T.SphereGeometry(.052,12,10),meat,0,0,0); stump.visible=false;
+    return {x,m,hand,tips,stump,sh:V(),el:V(),lost:0,curl:.2,ragPos:null,ragVel:V()};
+  });
+  g.rotation.order='YXZ';
+  return {g,head,torso,mouth,neckBridge,arms,s,F,cd:0,hits:[],vel:V(),av:V(),th:0,hh:0,dead:false,noCol:0,headOff:V(),headPulling:false,box:new T.Box3()};
+}
+
+function pose(m,to){
+  m.g.updateMatrixWorld();
+  m.arms.forEach((a,i)=>{
+    m.g.localToWorld(a.sh.set(a.x*.19,-.26,0));
+    const h=a.ext||to[i];
+    a.el.lerpVectors(a.sh,h,.5).add(V(a.x*.09,-.08,.04).applyQuaternion(m.g.quaternion).multiplyScalar(m.s));
+    a.hand.position.copy(h); a.hand.scale.setScalar(m.s); a.hand.visible=!a.lost;
+    if(a.lost<2) updateArm(a.m.geometry,a.sh,a.el,h,a.hand.quaternion,a.curl,a.lost,m.s,a.tips);
+    a.m.visible=a.lost<2;
+    if(a.tips){
+      a.tips.forEach(tp=>{
+        tp.claw.visible=!a.lost;
+        if(!a.lost){
+          tp.claw.position.copy(tp.p).addScaledVector(tp.d,.016*m.s);
+          tp.claw.quaternion.setFromUnitVectors(V(0,0,-1),tp.d);
+          tp.claw.scale.setScalar(m.s);
+        }
+      });
+    }
+    a.stump.visible=a.lost>0; a.stump.position.copy(a.lost>1?a.sh:a.el); a.ext=null;
+  });
+}
+
+// РАНЕНИЯ, ПОДБИРАЕМЫЕ ОСТАНКИ И ОТРЫВ ЧАСТЕЙ
+const drop=new T.SphereGeometry(.018,6,4), dropMat=M(0xb00010,{roughness:.25});
+function spray(p,n){if(!blood) return; for(let i=0;i<n;i++) drops.push({m:add(drop,dropMat,p.x,p.y,p.z),v:V(Math.random()-.5,Math.random(),Math.random()-.5).multiplyScalar(2.5),t:6});}
+function piece(pos,parts,vel,r=.16){
+  const g=new T.Group(); g.position.copy(pos); S.add(g); g.updateMatrixWorld();
+  for(const o of parts) g.attach(o);
+  corpses.push({m:g,v:vel.clone(),av:V((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6),t:45,r,held:null,noCol:.35,box:new T.Box3()});
+  if(corpses.length>20){const old=corpses.shift(); if(old.held) old.held.cp=null; S.remove(old.m);}
+}
+function tear(m,i,level){
+  const a=m.arms[i]; if(a.lost>=level) return;
+  const g=armGeo(), o=new T.Mesh(g,m.F), h=a.hand.position, mid=a.el.clone().lerp(h,.5);
+  o.frustumCulled=false; o.castShadow=true; S.add(o);
+  if(level<2) updateArm(g,a.el,mid,h,a.hand.quaternion,a.curl,0,m.s);
+  else if(a.lost) updateArm(g,a.sh,a.sh.clone().lerp(a.el,.5),a.el,a.hand.quaternion,0,1,m.s);
+  else updateArm(g,a.sh,a.el,h,a.hand.quaternion,a.curl,0,m.s);
+  piece(a.el.clone(),[o],V(Math.random()-.5,1.6,Math.random()-.5),.13);
+  a.lost=level; spray(level>1?a.sh:a.el,30); sfx(260,50,.25,'sawtooth',.35);
+}
+function removeMonkeyVisuals(m){
+  S.remove(m.g,...m.arms.flatMap(a=>[a.m,a.hand,a.stump,...(a.tips?a.tips.map(t=>t.claw):[])]));
+}
+function rip(b,kind,dir){
+  b.g.updateMatrixWorld(true);
+  b.neckBridge.visible=false;
+  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V());
+  const gone=b.arms.flatMap(a=>[a.m,a.hand,a.stump,...(a.tips?a.tips.map(t=>t.claw):[])]);
+  const arm=i=>{const a=b.arms[i]; return a.lost>1?[]:a.lost?[a.m]:[a.m,a.hand];};
+  const disc=(p,r)=>{const o=add(new T.CircleGeometry(r,28),meat,p.x,p.y,p.z); o.rotation.x=-Math.PI/2; return o;};
+  if(kind==='head'){
+    const neck=disc(V(c.x,c.y+.25,c.z),.10), under=disc(V(top.x,top.y-.14,top.z),.085);
+    piece(top,[b.head,under],dir.clone().setLength(2.2).setY(2.2),.17);
+    piece(c,[...b.g.children.filter(o=>o!==b.neckBridge),neck,...arm(0),...arm(1)],V(0,1,0),.24);
+  } else {
+    const side=kind==='vert';
+    for(const s of [-1,1]){
+      const h=add(side?new T.SphereGeometry(.24,24,24,s*Math.PI/2,Math.PI):new T.SphereGeometry(.24,32,12,0,Math.PI*2,s>0?0:Math.PI/2,Math.PI/2),b.F,c.x,c.y,c.z);
+      h.scale.set(1,1.15,.85); h.quaternion.copy(b.g.quaternion);
+      const cap=add(new T.CircleGeometry(.24,28),meat,0,0,0,h); if(side) cap.rotation.y=Math.PI/2; else cap.rotation.x=-Math.PI/2;
+      const rest=side?arm(s<0?0:1):s>0?[...b.g.children.filter(o=>o!==b.torso&&o!==b.neckBridge),...arm(0),...arm(1)]:[];
+      piece(c,[h,...rest],side?V(s*1.8,1.5,0).applyQuaternion(b.g.quaternion):V(0,s>0?2.6:.3,0),.20);
+    }
+    if(side) piece(top,[b.head],V(0,2.4,0),.17);
+  }
+  S.remove(b.g,...gone); bots.splice(bots.indexOf(b),1);
+  for(const H of hands){if(H.held===b) H.held=null; if(H.pull?.b===b) H.pull=null;}
+  spray(c,60); sfx(220,30,.4,'sawtooth',.4);
+}
+function hit(m,part,pw){
+  const r=part.userData.r||part.geometry.parameters?.radius||.22;
+  const localHit=part.worldToLocal(pw.clone()), a=part.geometry.attributes.position, t=V(), q=V();
+  let bestD=Infinity;
+  for(let i=0;i<a.count;i++){t.fromBufferAttribute(a,i); const d=t.distanceToSquared(localHit); if(d<bestD){bestD=d; q.copy(t);}}
+  for(let i=0;i<a.count;i++){t.fromBufferAttribute(a,i); const d=t.distanceTo(q)/(r*.55); if(d<1){t.multiplyScalar(1-.26*(1-d)); a.setXYZ(i,t.x,t.y,t.z);}}
+  a.needsUpdate=true; part.geometry.computeVertexNormals();
+  const old=m.hits.find(h=>h.part===part&&h.q.distanceTo(q)<r*.55);
+  spray(pw,old?18:5); sfx(140,50,.14,'sine',.6);
+  m.th++; if(part===m.head) m.hh++;
+  if(!m.dead&&(m.hh>=3||m.th>=4)){
+    m.dead=true;
+    m.av.set((Math.random()-.5)*4,(Math.random()-.5)*4,(Math.random()-.5)*4);
+    m.arms.forEach(ar=>{ar.ragPos=ar.hand.position.clone(); ar.ragVel.set(0,0,0);});
+  }
+  if(!old) return m.hits.push({part,q});
+  if(old.open) return; old.open=true;
+  const w=organs(part===m.head); w.position.copy(old.q).multiplyScalar(.76); w.quaternion.setFromUnitVectors(V(0,0,1),old.q.clone().normalize()); w.scale.setScalar(r/.24);
+  part.add(w); w.visible=blood; gore.push(w);
+}
+function organs(head){
+  const o=new T.Group(), bone=0xeee6d0, P=(geo,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=add(geo,M(c,{roughness:.3}),x,y,z,o); m.scale.set(sx,sy,sz); return m;};
+  P(new T.CircleGeometry(.1,20),0x3a0006,0,0,0);
+  if(head){
+    P(new T.IcosahedronGeometry(.065,2),0xe39aa6,0,0,.03,1.2,.9,.9); P(new T.TorusGeometry(.1,.012,6,20),bone,0,0,.012);
+    for(const x of [-.03,0,.03]) P(new T.TorusGeometry(.04,.006,6,14),0xd4808c,x,0,.07);
+    return o;
+  }
+  for(const x of [-1,1]) P(new T.SphereGeometry(.04,12,10),0xc84a58,x*.045,.012,.03,.8,1.3,.8);
+  P(new T.SphereGeometry(.026,12,10),0xa0121f,0,.02,.05,1,1.2,1);
+  P(new T.TorusKnotGeometry(.028,.01,48,6,2,3),0xe8808a,0,-.055,.035);
+  P(new T.CylinderGeometry(.009,.009,.2,8),bone,0,0,.004);
+  for(const y of [-.035,.015,.065]){const m=P(new T.TorusGeometry(.07,.007,6,18,Math.PI),bone,0,y,.02); m.rotation.x=Math.PI/2; m.scale.y=.45;}
+  return o;
+}
+
+// ИГРОК И ФИЗИКА GORILLA TAG (БЕЗ ВЫЛЕТОВ ОТ ПРЕДМЕТОВ И ЗА КАРТУ)
+const me=monkey(0x9a6233); me.g.visible=false;
+const hands=[{},{}];
+const fl=new T.SpotLight(0xfff4dc,0,18,.48,.65,1.2); fl.target.position.set(0,0,-1); fl.add(fl.target); rig.add(fl);
+const head=()=>rig.localToWorld(cam.position.clone());
+for(const i of [0,1]){
+  const ray=R.xr.getController(i), space=R.xr.getControllerGrip(i); rig.add(ray,space);
+  ray.addEventListener('connected',e=>Object.assign(hands[e.data.handedness==='right'?1:0],{ray,space,src:e.data}));
+}
+const buzz=(H,str=.55,dur=55)=>H.src?.gamepad?.hapticActuators?.[0]?.pulse(str,dur);
+const inside=(p,b,r)=>p.x>b.min.x-r&&p.x<b.max.x+r&&p.y>b.min.y-r&&p.y<b.max.y+r&&p.z>b.min.z-r&&p.z<b.max.z+r;
+
+function updateDynBoxes(){
+  for(const k of picks){const hs=k.s*.5, o=k.m.position; k.box.min.set(o.x-hs,o.y-hs,o.z-hs); k.box.max.set(o.x+hs,o.y+hs,o.z+hs);}
+  for(const c of corpses){const r=c.r, o=c.m.position; c.box.min.set(o.x-r,o.y-r,o.z-r); c.box.max.set(o.x+r,o.y+r,o.z+r);}
+  for(const b of bots){if(!b.dead) continue; const o=b.g.position; b.box.min.set(o.x-.26,o.y-.24,o.z-.26); b.box.max.set(o.x+.26,o.y+.24,o.z+.26);}
+}
+
+// Скользящий sweep по статическим твёрдым объектам (solids)
+function sweep(a,b,r){
+  const dist=a.distanceTo(b), steps=Math.max(1,Math.min(8,Math.ceil(dist/(r*.55))));
+  const p=a.clone(), stepVec=b.clone().sub(a).divideScalar(steps), norm=V();
+  let hit=false;
+  for(let st=0;st<steps;st++){
+    const prevP=p.clone();
+    for(const k of 'xyz'){
+      const target=prevP[k]+stepVec[k]; p[k]=target;
+      for(const s of solids){
+        if(inside(p,s,r)){
+          if(prevP[k]<=s.min[k]-r+.002){p[k]=s.min[k]-r; norm[k]=-1; hit=true;}
+          else if(prevP[k]>=s.max[k]+r-.002){p[k]=s.max[k]+r; norm[k]=1; hit=true;}
+          else if(!inside(prevP,s,r)){
+            if(target>prevP[k]){p[k]=s.min[k]-r; norm[k]=-1;} else {p[k]=s.max[k]+r; norm[k]=1;}
+            hit=true;
+          }
+        }
+      }
+    }
+  }
+  if(norm.lengthSq()>0) norm.normalize();
+  return {p,hit,norm};
+}
+
+// Точный не-скользящий рейкаст сферы по статике (и спокойно лежащим подаркам без выброса!)
+const SKIN=.0004;
+function handCast(from,to,r,allowDyn=true){
+  const d=to.clone().sub(from);
+  let bestT=2, hit=false, hitDyn=null;
+  const hitNorm=V(), hitPos=V();
+
+  const testBox=(b,dynRef)=>{
+    const minX=b.min.x-r, maxX=b.max.x+r;
+    const minY=b.min.y-r, maxY=b.max.y+r;
+    const minZ=b.min.z-r, maxZ=b.max.z+r;
+
+    if(from.x>minX&&from.x<maxX&&from.y>minY&&from.y<maxY&&from.z>minZ&&from.z<maxZ){
+      // КРИТИЧНО: динамические предметы НИКОГДА не выталкивают руку/игрока изнутри!
+      if(dynRef) return;
+      const dx0=from.x-minX, dx1=maxX-from.x, dy0=from.y-minY, dy1=maxY-from.y, dz0=from.z-minZ, dz1=maxZ-from.z;
+      let md=dx0, nx=-1, ny=0, nz=0, px=minX-SKIN, py=from.y, pz=from.z;
+      if(dx1<md){md=dx1; nx=1; ny=0; nz=0; px=maxX+SKIN; py=from.y; pz=from.z;}
+      if(dy0<md){md=dy0; nx=0; ny=-1; nz=0; px=from.x; py=minY-SKIN; pz=from.z;}
+      if(dy1<md){md=dy1; nx=0; ny=1; nz=0; px=from.x; py=maxY+SKIN; pz=from.z;}
+      if(dz0<md){md=dz0; nx=0; ny=0; nz=-1; px=from.x; py=from.y; pz=minZ-SKIN;}
+      if(dz1<md){md=dz1; nx=0; ny=0; nz=1; px=from.x; py=from.y; pz=maxZ+SKIN;}
+      const toIn=to.x>minX&&to.x<maxX&&to.y>minY&&to.y<maxY&&to.z>minZ&&to.z<maxZ;
+      if(!toIn&&(d.x*nx+d.y*ny+d.z*nz)>0) return;
+      if(0<bestT){bestT=0; hit=true; hitDyn=null; hitNorm.set(nx,ny,nz); hitPos.set(px,py,pz);}
+      return;
+    }
+
+    let tMin=-Infinity, tMax=Infinity, nx=0, ny=0, nz=0;
+    if(Math.abs(d.x)<1e-8){if(from.x<minX||from.x>maxX) return;}
+    else{let t1=(minX-from.x)/d.x, t2=(maxX-from.x)/d.x, s=-1; if(t1>t2){const tmp=t1; t1=t2; t2=tmp; s=1;} if(t1>tMin){tMin=t1; nx=s; ny=0; nz=0;} if(t2<tMax) tMax=t2; if(tMin>tMax) return;}
+
+    if(Math.abs(d.y)<1e-8){if(from.y<minY||from.y>maxY) return;}
+    else{let t1=(minY-from.y)/d.y, t2=(maxY-from.y)/d.y, s=-1; if(t1>t2){const tmp=t1; t1=t2; t2=tmp; s=1;} if(t1>tMin){tMin=t1; nx=0; ny=s; nz=0;} if(t2<tMax) tMax=t2; if(tMin>tMax) return;}
+
+    if(Math.abs(d.z)<1e-8){if(from.z<minZ||from.z>maxZ) return;}
+    else{let t1=(minZ-from.z)/d.z, t2=(maxZ-from.z)/d.z, s=-1; if(t1>t2){const tmp=t1; t1=t2; t2=tmp; s=1;} if(t1>tMin){tMin=t1; nx=0; ny=0; nz=s;} if(t2<tMax) tMax=t2; if(tMin>tMax) return;}
+
+    if(tMax<0||tMin>1||tMin<-1e-5) return;
+    if(d.x*nx+d.y*ny+d.z*nz>=0) return;
+
+    const tHit=Math.max(0,tMin);
+    if(tHit<bestT){
+      bestT=tHit; hit=true; hitDyn=dynRef;
+      hitNorm.set(nx,ny,nz);
+      hitPos.copy(from).addScaledVector(d,tHit).addScaledVector(hitNorm,SKIN);
+    }
+  };
+
+  for(const s of solids) testBox(s,null);
+  // Можно аккуратно опереться на спокойно лежащий подарок или мёртвое тело, но НЕ на брошенные/недавно отпущенные
+  if(allowDyn){
+    for(const pk of picks) if(!pk.held&&pk.noCol<=0&&pk.v.lengthSq()<.15) testBox(pk.box,pk);
+    for(const b of bots) if(b.dead&&!hands.some(H=>H.held===b)&&b.noCol<=0&&b.vel.lengthSq()<.15) testBox(b.box,b);
+  }
+  return hit?{hit:true,p:hitPos,norm:hitNorm,t:bestT,hitDyn}:{hit:false,p:to.clone(),norm:hitNorm,t:1,hitDyn:null};
+}
+
+// Жёсткий ограничитель арены — гарантированно не даёт вылететь за карту
+function clampToArena(pos,vel,margin=.22){
+  if(mode==='lobby'){
+    const maxX=pos.z<-5.5?3.98-margin:4.98-margin;
+    if(pos.x<-maxX){pos.x=-maxX; if(vel&&vel.x<0) vel.x=0;}
+    if(pos.x>maxX){pos.x=maxX; if(vel&&vel.x>0) vel.x=0;}
+    if(pos.z<-13.48+margin){pos.z=-13.48+margin; if(vel&&vel.z<0) vel.z=0;}
+    if(pos.z>4.98-margin){pos.z=4.98-margin; if(vel&&vel.z>0) vel.z=0;}
+    if(pos.y<margin){pos.y=margin; if(vel&&vel.y<0) vel.y=0;}
+    if(pos.y>3.96-margin){pos.y=3.96-margin; if(vel&&vel.y>0) vel.y=0;}
+  } else {
+    const cx=maps[map].x, maxY=map===0?11.3:4.92;
+    if(pos.x<cx-8.95+margin){pos.x=cx-8.95+margin; if(vel&&vel.x<0) vel.x=0;}
+    if(pos.x>cx+8.95-margin){pos.x=cx+8.95-margin; if(vel&&vel.x>0) vel.x=0;}
+    if(pos.z<-8.95+margin){pos.z=-8.95+margin; if(vel&&vel.z<0) vel.z=0;}
+    if(pos.z>8.95-margin){pos.z=8.95-margin; if(vel&&vel.z>0) vel.z=0;}
+    if(pos.y<margin){pos.y=margin; if(vel&&vel.y<0) vel.y=0;}
+    if(pos.y>maxY-margin){pos.y=maxY-margin; if(vel&&vel.y>0) vel.y=0;}
+  }
+}
+
+const velHist=[]; let wasTouching=false;
+function clear(){
+  for(const H of hands){H.lastPos=H.visPos=H.last=H.touchPos=H.hitNorm=null; H.touching=H.wasTouching=false;}
+  me.pb=me.ph=null; velHist.length=0; wasTouching=false;
+}
+
+const GRAV=9.8, HAND_R=.065, JUMP_MULT=1.25, JUMP_THRESH=1.05, MAX_JUMP=8.0;
+function physics(dt){
+  updateDynBoxes();
+  rig.updateMatrixWorld();
+  const prevRig=rig.position.clone();
+
+  // 1. Гравитация и инерция
+  v.y-=GRAV*dt;
+  rig.position.addScaledVector(v,dt);
+  rig.updateMatrixWorld();
+
+  // 2. Сцепление и отталкивание руками (Gorilla Locomotion)
+  const corr=V(); let touchCount=0;
+  const hd=head();
+  hands.forEach((H,i)=>{
+    if(!H.space||me.arms[i].lost){H.touching=false; return;}
+    const want=rig.localToWorld(H.space.position.clone());
+    const rel=want.clone().sub(hd); if(rel.length()>1.05*sc) want.copy(hd).add(rel.setLength(1.05*sc));
+
+    // Если рука держит предмет/тело — отталкивание только от статики, чтобы предмет не подкидывал игрока!
+    const allowDyn=!(H.pk||H.cp||H.held);
+    const from=(H.lastPos&&H.lastPos.distanceTo(hd)<1.3*sc)?H.lastPos:hd;
+    let c=handCast(from,want,HAND_R*sc,allowDyn);
+
+    if(!c.hit&&H.wasTouching&&H.hitNorm){
+      const away=want.clone().sub(from).dot(H.hitNorm);
+      if(away<=.002*sc){
+        c=handCast(from,want.clone().addScaledVector(H.hitNorm,-.008*sc),HAND_R*sc,allowDyn);
+      }
+    }
+
+    if(c.hit){
+      // Если быстро шлёпнули по подарку или мёртвому телу — толкаем их, но не подбрасываем игрока!
+      if(c.hitDyn&&H.vel&&H.vel.length()>.7){
+        const dv=c.hitDyn.v||c.hitDyn.vel;
+        dv.addScaledVector(H.vel,.55).clampLength(0,7);
+        c.hitDyn.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+        c.hitDyn.noCol=.28;
+        buzz(H,.28,25); sfx(170,85,.06,'triangle',.12);
+        H.touching=false;
+      } else {
+        if(!H.wasTouching){buzz(H,.22,22); sfx(160,90,.04,'sine',.07);}
+        H.touching=true;
+        H.touchPos=c.p.clone();
+        H.hitNorm=c.norm.clone();
+        corr.add(c.p.clone().sub(want));
+        touchCount++;
+      }
+    } else {
+      H.touching=false;
+    }
+  });
+
+  if(touchCount>0){
+    corr.divideScalar(touchCount).clampLength(0,.32*sc);
+    rig.position.add(corr);
+    rig.updateMatrixWorld();
+  }
+
+  // 3. Коллизия туловища и головы ТОЛЬКО со статикой (чтобы предметы не выкидывали игрока!)
+  let onGround=false;
+  for(const [key,off,r] of [['pb',.36,.18],['ph',0,.13]]){
+    rig.updateMatrixWorld();
+    const q=head(); q.y-=off*sc;
+    const c=sweep(me[key]||q,q,r*sc);
+    if(c.hit){
+      const delta=c.p.clone().sub(q).clampLength(0,.35*sc);
+      rig.position.add(delta);
+      if(c.norm.y>.45) onGround=true;
+      if(c.norm.y<-.45&&v.y>0) v.y=0;
+    }
+    me[key]=c.p;
+  }
+
+  // Жёсткая проверка границ арены (нельзя выпрыгнуть за карту!)
+  rig.updateMatrixWorld();
+  const hCheck=head(), hClamped=hCheck.clone();
+  clampToArena(hClamped,v,.22*sc);
+  if(hClamped.distanceToSquared(hCheck)>1e-6) rig.position.add(hClamped.sub(hCheck));
+  rig.updateMatrixWorld();
+
+  // 4. Буфер скорости и чёткий отрыв
+  const frameVel=rig.position.clone().sub(prevRig).divideScalar(dt).clampLength(0,11);
+  velHist.push(frameVel);
+  if(velHist.length>5) velHist.shift();
+  const avgVel=V();
+  for(const fv of velHist) avgVel.add(fv);
+  avgVel.divideScalar(velHist.length);
+
+  if(touchCount>0){
+    v.copy(avgVel);
+  } else if(wasTouching){
+    const launch=avgVel.clone(), spd=launch.length();
+    if(spd>JUMP_THRESH) launch.multiplyScalar(JUMP_MULT);
+    v.copy(launch.clampLength(0,MAX_JUMP*sc));
+  } else if(onGround){
+    const damp=Math.pow(.22,dt);
+    v.x*=damp; v.z*=damp; if(v.y<0) v.y=0;
+  } else {
+    v.x*=.997; v.z*=.997;
+  }
+  wasTouching=touchCount>0;
+
+  // 5. Итоговые позиции рук на конец кадра
+  const hdFinal=head();
+  hands.forEach((H,i)=>{
+    if(!H.space||me.arms[i].lost){H.wasTouching=false; H.hitNorm=null; return;}
+    const wantNew=rig.localToWorld(H.space.position.clone());
+    const rel=wantNew.clone().sub(hdFinal);
+    if(rel.length()>1.05*sc) wantNew.copy(hdFinal).add(rel.setLength(1.05*sc));
+    if(H.touching&&H.touchPos){
+      const c5=handCast(H.touchPos,wantNew,HAND_R*sc,!(H.pk||H.cp||H.held));
+      const p5=c5.hit?c5.p:sweep(hdFinal,wantNew,HAND_R*sc).p;
+      H.lastPos=p5.clone(); H.visPos=p5.clone(); H.wasTouching=true;
+    } else {
+      const c5=sweep(hdFinal,wantNew,HAND_R*sc);
+      H.lastPos=c5.p.clone(); H.visPos=c5.p.clone(); H.wasTouching=false; H.hitNorm=null;
+    }
+  });
+}
+
+function go(x,z,bg){
+  rig.updateMatrixWorld(); rig.position.add(V(x,.58*sc,z).sub(head())); rig.updateMatrixWorld();
+  v.set(0,0,0); clear(); for(const H of hands) H.w=null;
+  if(bg!=null){S.background.set(bg); S.fog.color.set(bg);}
+}
+function setMonster(on){
+  rig.updateMatrixWorld(); const h=head(); sc=on?1.5:1; rig.scale.setScalar(sc);
+  me.s=sc; me.g.scale.setScalar(sc); me.F.color.set(on?0x3a2030:0x9a6233);
+  for(const H of hands) H.held=H.pull=H.cp=null; go(h.x,h.z);
+}
+function reset(){
+  for(const m of [...bots,...enemies]) removeMonkeyVisuals(m);
+  for(const d of drops) S.remove(d.m); drops.length=0;
+  for(const c of corpses) S.remove(c.m); corpses.length=0;
+  for(const H of hands){if(H.pk){H.pk.held=null; H.pk=null;} H.cp=H.held=H.pull=null;}
+  bots.length=enemies.length=0; for(const a of me.arms) a.lost=0; stun=0; setMonster(false);
+}
+function home(){reset(); mode='lobby'; go(0,2,0x101a33);}
+function spawn(){
+  if(bots.length>7) return;
+  const b=monkey([0x2f80ed,0xf2994a,0x9b51e0,0x27ae60][bots.length%4]);
+  b.g.position.set(maps[map].x+Math.random()*5-2.5,1.5,2+Math.random()*2); bots.push(b);
+}
+function start(m){
+  reset(); mode=m; const x=maps[map].x; go(x,6.5,maps[map].bg);
+  if(m==='sand'){spawn(); spawn(); return;}
+  for(let i=0;i<count;i++){const e=monkey(0x2b1a26,1.5,true); e.g.position.set(x-3+i*6,1,-8); e.cd=4; enemies.push(e);}
+}
+
+// КНОПКИ И КОМПЬЮТЕР
+add(new RB(1.94,1.02,.08,2,.02),darkIron,0,1.6,-13.52);
+const status=sign('',0,1.6,-13.45,1.8);
+const show=()=>status.text(`Карта: ${maps[map].name}\nМонстров: ${count}`); show();
+button('BE THE MONSTER',-1.8,.6,-13.4,.55,()=>start('btm'));
+button('КАРТА',-.6,.6,-13.4,.55,()=>{map=1-map; show();});
+button('МОНСТРЫ',.6,.6,-13.4,.55,()=>{count=3-count; show();});
+button('SANDBOX',1.8,.6,-13.4,.55,()=>start('sand'));
+for(const {x} of maps){
+  add(new RB(1.42,.74,.06,2,.02),darkIron,x,1.45,4.85);
+  sign('A / X - в лобби',x,1.45,4.90,1.3);
+  button('МОНСТР',x-.45,.6,5,.55,()=>{if(mode==='sand') setMonster(sc===1);});
+  button('+ГОРИЛЛА',x+.45,.6,5,.55,()=>{if(mode==='sand') spawn();});
+}
+box(1.65,.2,.35,1.5,.4,.3,metal);
+box(1.65,1.08,.22,1.34,.72,.12,darkIron);
+add(new T.BoxGeometry(.18,.32,.1),darkIron,1.65,.58,.24);
+const pc=sign('',1.65,1.08,.305,1.2);
+let tab=0, open=false;
+const draw=()=>pc.text(!open?['КРОВЬ','ОБ ИГРЕ'].map((t,i)=>(i===tab?'> ':'  ')+t).join('\n')+'\n↓ и ENTER':tab?'MONKEY PANIC\nтриггер = кулак\nхват = схватить\nENTER - назад':`КРОВЬ < ${blood?'ВКЛ':'ВЫКЛ'} >\nENTER - назад`);
+draw();
+const toggle=()=>{if(open&&!tab){blood=!blood; gore.forEach(o=>o.visible=blood); meat.color.set(blood?0x8a0a14:0xd9a066); draw();}};
+button('←',1.15,.56,.4,.28,toggle);
+button('↓',1.48,.56,.4,.28,()=>{if(!open) tab=1-tab; draw();});
+button('→',1.81,.56,.4,.28,toggle);
+button('ENTER',2.14,.56,.4,.28,()=>{open=!open; draw();});
+
+R.xr.addEventListener('sessionstart',()=>setTimeout(home,600));
+const clock=new T.Clock();
+R.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.033)||.016; time+=dt;
+  let stick=0, exit=false;
+  for(const H of hands){
+    const gp=H.src?.gamepad; if(!gp) continue;
+    const sq=!!gp.buttons[1]?.pressed; H.down=sq&&!H.sq; H.sq=sq; H.fist=!!gp.buttons[0]?.pressed;
+    if(gp.buttons[4]?.pressed) exit=true;
+    const bb=!!gp.buttons[5]?.pressed;
+    if(bb&&!H.bb&&H.ray){fl.intensity=fl.intensity?0:65; H.ray.add(fl); sfx(1200,600,.05);}
+    H.bb=bb;
+    if(Math.abs(gp.axes[2]||0)>Math.abs(stick)) stick=gp.axes[2];
+  }
+  if(exit&&mode!=='lobby') home();
+  rig.updateMatrixWorld();
+  if(Math.abs(stick)<.3) turned=false;
+  else if(!turned&&Math.abs(stick)>.7){
+    turned=true; const h=head(), a=-Math.sign(stick)*Math.PI/4;
+    rig.position.sub(h).applyAxisAngle(Y,a).add(h); rig.rotation.y+=a; rig.updateMatrixWorld(); clear();
+  }
+  if(stun<=0) physics(dt);
+  rig.updateMatrixWorld();
+
+  for(const H of hands) if(H.space){
+    const rawW=rig.localToWorld(H.space.position.clone());
+    H.w=H.visPos?H.visPos.clone():rawW;
+    H.vel=rawW.clone().sub(H.last||rawW).divideScalar(dt);
+    H.last=rawW;
+  }
+
+  const p=head();
+  me.g.position.copy(p); me.g.rotation.y=E.setFromQuaternion(cam.getWorldQuaternion(Q),'YXZ').y; me.g.updateMatrixWorld();
+  hands.forEach((H,i)=>{
+    if(H.ray) H.ray.getWorldQuaternion(me.arms[i].hand.quaternion);
+    const grip=H.sq||H.fist;
+    me.arms[i].curl+=((grip?1:.18)-me.arms[i].curl)*Math.min(1,dt*18);
+  });
+  pose(me,hands.map((H,i)=>H.visPos||me.g.localToWorld(V(i?.28:-.28,-.48,-.32))));
+
+  // Сбрасываем флаг растягивания головы перед проверкой рук
+  bots.forEach(b=>{b.headPulling=false;});
+
+  hands.forEach((H,i)=>{
+    if(!H.ray||!H.w) return;
+    const a=me.arms[i], other=hands[1-i];
+    if(a.lost){
+      if(H.pk){H.pk.held=null; H.pk.noCol=.4; H.pk=null;}
+      if(H.cp){H.cp.held=null; H.cp.noCol=.4; H.cp=null;}
+      H.held=H.pull=null; return;
+    }
+
+    // 1. Хват подарков, мёртвых тел, останков и живых ботов
+    if(H.down&&!H.pk&&!H.cp&&!H.held){
+      const ob=other.held;
+      if(ob&&(sc>1||mode==='sand'||ob.dead)){
+        // Если вторая рука уже держит обезьяну (живую или мёртвую) — хватаем часть для отрыва
+        let best=.36; H.pull=null;
+        const test=(w,kind,j,l)=>{const d=H.w.distanceTo(w); if(d<best){best=d; H.pull={b:ob,kind,j,l,off:w.clone().sub(ob.g.position)};}};
+        test(ob.torso.getWorldPosition(V()),'body'); test(ob.head.getWorldPosition(V()),'head');
+        ob.arms.forEach((arm,j)=>{if(!arm.lost) test(arm.hand.position,'arm',j,1); if(arm.lost<2) test(arm.el,'arm',j,2);});
+      }
+      if(!H.pull){
+        // Подарки
+        const k=picks.find(o=>!o.held&&o.m.position.distanceTo(H.w)<o.s*.75+.22);
+        if(k){H.pk=k; k.held=H; k.v.set(0,0,0); k.av.set(0,0,0); sfx(600,900,.09,'triangle',.22); buzz(H,.35,35);}
+      }
+      if(!H.pull&&!H.pk){
+        // Оторванные головы, тела, руки (останки)
+        const cp=corpses.find(o=>!o.held&&o.m.position.distanceTo(H.w)<o.r+.26);
+        if(cp){H.cp=cp; cp.held=H; cp.v.set(0,0,0); cp.av.set(0,0,0); sfx(460,720,.1,'triangle',.22); buzz(H,.35,35);}
+      }
+      if(!H.pull&&!H.pk&&!H.cp){
+        // Мёртвые тела можно подбирать ВСЕГДА; живых — в Sandbox или в режиме монстра
+        const b=bots.find(o=>{
+          if(other.held===o) return false;
+          if(!o.dead&&sc===1&&mode!=='sand') return false;
+          return o.torso.getWorldPosition(V()).distanceTo(H.w)<.46||o.head.getWorldPosition(V()).distanceTo(H.w)<.38;
+        });
+        if(b){H.held=b; b.vel.set(0,0,0); b.av.set(0,0,0); sfx(500,950,.15,'triangle',.24); buzz(H,.4,40);}
+      }
+    }
+
+    // 2. Отпускание и безопасный бросок (с таймером noCol, чтобы игрока НЕ выкидывало!)
+    if(!H.sq){
+      if(H.pk){
+        const k=H.pk; k.held=null; k.noCol=.5;
+        k.v.copy(H.vel).clampLength(0,10);
+        k.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+        H.pk=null;
+      }
+      if(H.cp){
+        const cp=H.cp; cp.held=null; cp.noCol=.5;
+        cp.v.copy(H.vel).clampLength(0,10);
+        cp.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+        H.cp=null;
+      }
+      if(H.held){
+        H.held.noCol=.5;
+        H.held.vel.copy(H.vel).clampLength(0,9);
+        if(H.held.dead) H.held.av.set((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5);
+        H.held=null;
+      }
+      H.pull=null;
+    }
+
+    // 3. Удержание тела в руке
+    if(H.held){
+      const b=H.held;
+      b.g.position.copy(H.w).add(V(0,b.dead?.22:.38,0));
+      if(b.dead&&H.ray){
+        const qHand=H.ray.getWorldQuaternion(Q);
+        b.g.quaternion.slerp(qHand,Math.min(1,dt*14));
+      }
+    }
+
+    // 4. Тянем руку / ГОЛОВУ (с эластичным растягиванием!) / туловище
+    if(H.pull){
+      const {b,kind,j,l,off}=H.pull;
+      if(kind==='arm'){
+        const ar=b.arms[j]; ar.ext=H.w.clone();
+        if(H.w.distanceTo(ar.sh)>1){tear(b,j,l); ar.ext=null; H.pull=null; buzz(H,.7,70);}
+      } else if(kind==='head'){
+        const d=H.w.clone().sub(b.g.position).sub(off);
+        const rawLen=d.length();
+        b.headPulling=true;
+        // Переводим растяжение в локальные координаты обезьяны (упругий лимит до 0.34м)
+        const invQ=b.g.quaternion.clone().invert();
+        const localPull=d.clone().applyQuaternion(invQ);
+        const stretch=Math.min(.34,rawLen*.72);
+        if(rawLen>.005) localPull.setLength(stretch);
+        b.headOff.lerp(localPull,Math.min(1,dt*22));
+        if(rawLen>.12) buzz(H,Math.min(.55,rawLen*.9),20);
+        if(rawLen>.42){rip(b,'head',d); H.pull=null; buzz(H,.85,80);}
+      } else {
+        const d=H.w.clone().sub(b.g.position).sub(off);
+        if(d.length()>.36){rip(b,Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d); H.pull=null; buzz(H,.85,80);}
+      }
+    }
+
+    // 5. Удар кулаком
+    if((sc>1||mode==='sand')&&H.fist&&!H.held&&!H.pk&&!H.cp&&H.vel.length()>1.3) for(const b of bots){
+      if(b.cd>0) continue;
+      const part=[b.head,b.torso].find(o=>o.getWorldPosition(V()).distanceTo(H.w)<.38);
+      if(part){hit(b,part,H.w); b.vel.copy(H.vel).clampLength(0,3.2); b.cd=.45; buzz(H,.65,55);}
+    }
+  });
+
+  // Кнопки
+  for(const b of buttons){
+    const on=hands.some(H=>H.w&&b.box.distanceToPoint(H.w)<.075);
+    if(on&&!b.on&&time>b.t){b.t=time+.6; b.on=true; b.p=1; sfx(950,260,.09); hands.forEach(H=>buzz(H,.4,45)); b.fn();} else b.on=on;
+    b.p=Math.max(0,b.p-dt*4); b.o.position.z=b.z-.055*Math.sin(b.p*Math.PI);
+  }
+
+  // БОТЫ И МЁРТВЫЕ ТЕЛА (С ПОЛНОЙ ФИЗИКОЙ, ОТСКОКОМ, ВРАЩЕНИЕМ И БОЛТАЮЩИМИСЯ РУКАМИ)
+  bots.forEach((b,i)=>{
+    b.cd-=dt; if(b.noCol>0) b.noCol-=dt;
+    const g=b.g.position, held=hands.some(H=>H.held===b);
+
+    // Плавный возврат головы, если перестали тянуть, + отображение натянутой шеи
+    if(!b.headPulling) b.headOff.lerp(V(0,0,0),Math.min(1,dt*14));
+    b.head.position.copy(b.headOff);
+    const hStretch=b.headOff.length();
+    if(hStretch>.015){
+      b.head.rotation.set(-b.headOff.z*1.4,0,b.headOff.x*1.4);
+      const neckStart=V(0,-.11,0), neckEnd=b.headOff.clone().add(V(0,-.08,0));
+      const nd=neckEnd.clone().sub(neckStart), nl=Math.max(.02,nd.length());
+      b.neckBridge.visible=true;
+      b.neckBridge.position.addVectors(neckStart,neckEnd).multiplyScalar(.5);
+      b.neckBridge.quaternion.setFromUnitVectors(Y,nd.divideScalar(nl));
+      const thin=Math.max(.55,1-hStretch*1.1);
+      b.neckBridge.scale.set(thin,nl,thin);
+    } else {
+      b.head.rotation.set(0,0,0);
+      b.neckBridge.visible=false;
+    }
+
+    if(!held){
+      b.vel.y-=GRAV*dt;
+      const rad=b.dead?.26:.25;
+      const c=sweep(g,g.clone().addScaledVector(b.vel,dt),rad);
+      g.copy(c.p);
+      if(b.dead){
+        if(c.hit){
+          const vn=b.vel.dot(c.norm);
+          if(vn<0){
+            if(vn<-1.3) sfx(120,48,.09,'triangle',Math.min(.24,-vn*.045));
+            b.vel.addScaledVector(c.norm,-(c.norm.y>.5?1.26:1.45)*vn);
+            if(c.norm.y>.5){b.vel.x*=.78; b.vel.z*=.78; if(Math.abs(b.vel.y)<.3) b.vel.y=0;}
+            else b.vel.multiplyScalar(.78);
+            b.av.multiplyScalar(.6);
+          }
+        }
+        const fy=.26;
+        if(g.y<=fy+.005){
+          g.y=fy; if(b.vel.y<0) b.vel.y=0;
+          b.vel.x*=Math.pow(.07,dt); b.vel.z*=Math.pow(.07,dt);
+          b.av.multiplyScalar(Math.pow(.05,dt));
+          // Плавно ложится на пол
+          b.g.rotation.x+=(-1.52-b.g.rotation.x)*Math.min(1,dt*6);
+          b.g.rotation.z*=Math.pow(.08,dt);
+        } else {
+          b.g.rotation.x+=b.av.x*dt; b.g.rotation.y+=b.av.y*dt; b.g.rotation.z+=b.av.z*dt;
+        }
+        // Мягкое выталкивание мёртвого тела, если игрок идёт прямо сквозь него
+        if(b.noCol<=0){
+          const toB=V(g.x-p.x,0,g.z-p.z), dl=toB.length();
+          if(dl>1e-3&&dl<.42&&Math.abs(g.y-(p.y-.35))<.55){
+            toB.divideScalar(dl);
+            g.addScaledVector(toB,.42-dl);
+            b.vel.addScaledVector(toB,Math.max(.6,v.length()*.5));
+          }
+        }
+      } else {
+        if(g.y<=.65){g.y=.65; b.vel.multiplyScalar(.85); b.vel.y=0;}
+        b.g.rotation.y=Math.atan2(g.x-p.x,g.z-p.z);
+        b.g.rotation.x*=Math.pow(.05,dt); b.g.rotation.z*=Math.pow(.05,dt);
+      }
+      clampToArena(g,b.vel,rad);
+    }
+
+    b.g.updateMatrixWorld();
+    if(b.dead){
+      // Болтающиеся физические руки у мёртвых тел
+      const targets=b.arms.map((a,ai)=>{
+        const shW=b.g.localToWorld(V(a.x*.19,-.26,0));
+        if(!a.ragPos) a.ragPos=shW.clone().add(V(a.x*.25,-.3,0));
+        a.ragVel.y-=GRAV*dt;
+        a.ragPos.addScaledVector(a.ragVel,dt);
+        if(a.ragPos.y<.055){a.ragPos.y=.055; a.ragVel.y=0; a.ragVel.x*=.82; a.ragVel.z*=.82;}
+        const maxL=.56*b.s, dArm=a.ragPos.clone().sub(shW), lArm=dArm.length();
+        if(lArm>maxL){
+          dArm.multiplyScalar(maxL/lArm);
+          const nextP=shW.clone().add(dArm);
+          a.ragVel.lerp(nextP.clone().sub(a.ragPos).divideScalar(dt),.45);
+          a.ragPos.copy(nextP);
+        }
+        a.ragVel.multiplyScalar(Math.pow(.25,dt));
+        a.hand.quaternion.copy(b.g.quaternion); a.curl=.38;
+        return a.ragPos;
+      });
+      pose(b,targets);
+    } else {
+      b.arms.forEach(a=>{a.hand.quaternion.copy(b.g.quaternion); a.curl=.22;});
+      pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.36,-.58,-.12))));
+    }
+    b.mouth.scale.y=!b.dead&&(held||Math.sin(time*.9+i*2)>.6)?.009+.028*Math.abs(Math.sin(time*13)):.009;
+  });
+
+  // Монстры
+  enemies.forEach(e=>{
+    e.cd-=dt; const g=e.g.position, d=V(p.x-g.x,0,p.z-g.z), near=d.length()<1.2&&Math.abs(p.y-g.y)<1.3; d.normalize();
+    e.g.rotation.y=Math.atan2(-d.x,-d.z);
+    if(e.cd<=0&&stun<=0){if(near){stun=1.5; grabber=e;} else g.copy(sweep(g,g.clone().addScaledVector(d,2.1*dt),.35).p);}
+    e.g.updateMatrixWorld();
+    const has=stun>0&&grabber===e;
+    e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.curl=.85;});
+    pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.16,-.35,-.58):V(s*.42,-.45+Math.sin(time*6+s*1.5)*.2,-.35))));
+    e.mouth.scale.y=.01+.03*Math.abs(Math.sin(time*5));
+  });
+  if(stun>0){
+    stun-=dt; rig.position.add(grabber.g.localToWorld(V(0,-.1,-.7)).sub(head())); rig.updateMatrixWorld();
+    if(stun<=0){
+      let i=Math.random()<.5?0:1; if(me.arms[i].lost>1) i=1-i;
+      tear(me,i,Math.min(2,me.arms[i].lost+1));
+      v.copy(head()).sub(grabber.g.position).setY(0).setLength(5).setY(4); grabber.cd=4; clear();
+    }
+  }
+
+  // Брызги крови
+  for(let i=drops.length;i--;){
+    const d=drops[i], o=d.m; d.t-=dt;
+    if(o.position.y>.02){d.v.y-=GRAV*dt; o.position.addScaledVector(d.v,dt);} else o.scale.set(2.5,.15,2.5);
+    if(d.t<0){S.remove(o); drops.splice(i,1);}
+  }
+
+  // ФИЗИКА И КОЛЛИЗИИ ПОДБИРАЕМЫХ ОСТАНКОВ (ОТОРВАННЫЕ ГОЛОВЫ, ТЕЛА, РУКИ)
+  for(let i=corpses.length;i--;){
+    const k=corpses[i], o=k.m.position, r=k.r;
+    if(k.noCol>0) k.noCol-=dt;
+    if(k.held){
+      o.copy(k.held.visPos||k.held.w||o);
+      if(k.held.ray) k.held.ray.getWorldQuaternion(k.m.quaternion);
+      k.t=45; continue;
+    }
+    k.t-=dt;
+    if(k.t<0){S.remove(k.m); corpses.splice(i,1); continue;}
+    k.v.y-=GRAV*dt;
+    const c=sweep(o,o.clone().addScaledVector(k.v,dt),r);
+    o.copy(c.p);
+    if(c.hit){
+      const vn=k.v.dot(c.norm);
+      if(vn<0){
+        if(vn<-1.3) sfx(135,55,.08,'triangle',Math.min(.2,-vn*.04));
+        k.v.addScaledVector(c.norm,-1.3*vn);
+        if(c.norm.y>.5){k.v.x*=.78; k.v.z*=.78; if(Math.abs(k.v.y)<.25) k.v.y=0;}
+        else k.v.multiplyScalar(.78);
+        k.av.multiplyScalar(.6);
+      }
+    }
+    if(o.y<=r+.005){
+      o.y=r; if(k.v.y<0) k.v.y=0;
+      k.v.x*=Math.pow(.08,dt); k.v.z*=Math.pow(.08,dt);
+      k.av.multiplyScalar(Math.pow(.06,dt));
+    } else {
+      k.m.rotation.x+=k.av.x*dt; k.m.rotation.y+=k.av.y*dt; k.m.rotation.z+=k.av.z*dt;
+    }
+    clampToArena(o,k.v,r);
+  }
+
+  // Распашные двери (толкаются руками, телом, подарками и брошенными телами)
+  const pv=p.clone().sub(lastP||p).divideScalar(dt);
+  const doorPushers=[
+    ...hands.map(H=>[H.w,H.vel]),[p,pv],
+    ...picks.filter(k=>!k.held).map(k=>[k.m.position,k.v]),
+    ...corpses.filter(k=>!k.held).map(k=>[k.m.position,k.v]),
+    ...bots.filter(b=>b.dead&&!hands.some(H=>H.held===b)).map(b=>[b.g.position,b.vel])
+  ];
+  for(const d of doors){
+    const n=d.p.getWorldDirection(V());
+    for(const [q,vq] of doorPushers){
+      if(!q||!vq) continue;
+      const l=d.p.worldToLocal(q.clone());
+      if(Math.abs(l.z)<.26&&l.x*d.dir>.04&&l.x*d.dir<.96&&Math.abs(l.y)<1.46){
+        const push=-vq.dot(n)/(l.x||.1);
+        if(Math.abs(push)>.2) d.w=Math.max(-6,Math.min(6,push));
+      }
+    }
+    d.w+=(-14*d.th-2.6*d.w)*dt;
+    d.th=Math.max(-1.65,Math.min(1.65,d.th+d.w*dt));
+    d.p.rotation.y=d.th; d.p.updateMatrixWorld();
+  }
+  lastP=p.clone();
+
+  // ФИЗИКА И КОЛЛИЗИИ ПОДАРКОВ
+  for(const k of picks){
+    const o=k.m.position, hs=k.s*.5;
+    if(k.noCol>0) k.noCol-=dt;
+    if(k.held){
+      o.copy(k.held.visPos||k.held.w||o);
+      if(k.held.ray) k.held.ray.getWorldQuaternion(k.m.quaternion);
+      k.t=0; continue;
+    }
+    k.v.y-=GRAV*dt;
+    const c=sweep(o,o.clone().addScaledVector(k.v,dt),hs);
+    o.copy(c.p);
+    if(c.hit){
+      const vn=k.v.dot(c.norm);
+      if(vn<0){
+        if(vn<-1.4) sfx(180,75,.07,'triangle',Math.min(.22,-vn*.04));
+        k.v.addScaledVector(c.norm,-1.35*vn);
+        if(c.norm.y>.5){k.v.x*=.82; k.v.z*=.82; if(Math.abs(k.v.y)<.25) k.v.y=0;}
+        else k.v.multiplyScalar(.8);
+        k.av.multiplyScalar(.65);
+      }
+    }
+    if(o.y<=hs+.005){
+      o.y=hs; if(k.v.y<0) k.v.y=0;
+      k.v.x*=Math.pow(.08,dt); k.v.z*=Math.pow(.08,dt);
+      k.av.multiplyScalar(Math.pow(.05,dt));
+      k.m.rotation.x*=Math.pow(.06,dt);
+      k.m.rotation.z*=Math.pow(.06,dt);
+    } else {
+      k.m.rotation.x+=k.av.x*dt; k.m.rotation.y+=k.av.y*dt; k.m.rotation.z+=k.av.z*dt;
+    }
+    // Если игрок идёт прямо в подарок — подарок отъезжает, игрока не подкидывает
+    if(k.noCol<=0&&mode==='lobby'){
+      const toK=V(o.x-p.x,0,o.z-p.z), dl=toK.length(), minD=hs+.22;
+      if(dl>1e-3&&dl<minD&&Math.abs(o.y-(p.y-.32))<hs+.35){
+        toK.divideScalar(dl); o.addScaledVector(toK,minD-dl);
+        k.v.addScaledVector(toK,Math.max(.5,v.length()*.5));
+      }
+    }
+    if(k.v.lengthSq()<.01&&o.distanceTo(k.home)>.35){
+      if((k.t+=dt)>14){o.copy(k.home); k.v.set(0,0,0); k.av.set(0,0,0); k.m.rotation.set(0,0,0); k.t=0;}
+    } else k.t=0;
+  }
+
+  // Общие столкновения между подарками, мёртвыми телами и останками
+  const dynList=[
+    ...picks.filter(k=>!k.held).map(k=>({p:k.m.position,v:k.v,r:k.s*.52})),
+    ...corpses.filter(k=>!k.held).map(k=>({p:k.m.position,v:k.v,r:k.r})),
+    ...bots.filter(b=>b.dead&&!hands.some(H=>H.held===b)).map(b=>({p:b.g.position,v:b.vel,r:.26}))
+  ];
+  for(let i=0;i<dynList.length;i++){
+    const a=dynList[i];
+    for(let j=i+1;j<dynList.length;j++){
+      const b=dynList[j];
+      const d=b.p.clone().sub(a.p), minD=a.r+b.r, l=d.length();
+      if(l>1e-4&&l<minD){
+        d.divideScalar(l);
+        const pen=(minD-l)*.5;
+        a.p.addScaledVector(d,-pen); b.p.addScaledVector(d,pen);
+        const rel=b.v.clone().sub(a.v).dot(d);
+        if(rel<0){const imp=-.65*rel; a.v.addScaledVector(d,-imp); b.v.addScaledVector(d,imp);}
+      }
+    }
+  }
+  updateDynBoxes();
+
+  // Снег, гирлянды, камин
+  for(let i=1;i<1800;i+=3) sp[i]=(sp[i]-dt*.5+6)%6; sg.attributes.position.needsUpdate=true;
+  bulbs.forEach((m,i)=>m.emissiveIntensity=.9+Math.sin(time*2.6+i*2)*.45);
+  fire.intensity=9.5+Math.sin(time*10)*1.1+Math.sin(time*21)*.6;
+  flames.forEach((f,i)=>{const s=.9+Math.sin(time*13+i*2.1)*.15; f.m.scale.set(1,s,1); f.m.position.y=f.base+(s-1)*f.h*.3;});
+  sun.position.set(p.x+3,p.y+9,p.z+4); sun.target.position.copy(p); sun.target.updateMatrixWorld();
+  R.render(S,cam);
+});
+</script></body></html>
