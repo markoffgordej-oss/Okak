@@ -41,7 +41,7 @@ const add=(geo,m0,x,y,z,p=S)=>{
   p.add(m); return m;
 };
 
-// ЧЁТКИЕ ТЕКСТУРЫ БЕЗ МЕРЦАНИЯ
+// ТЕКСТУРЫ
 function prng(seed){let s=seed>>>0; return ()=>{s=(s+0x6D2B79F5)|0; let t=Math.imul(s^(s>>>15),1|s); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296;};}
 const maxAniso=Math.min(8,R.capabilities.getMaxAnisotropy());
 function tex(base,kind,seed=1){
@@ -160,18 +160,18 @@ function tex(base,kind,seed=1){
     for(let i=0;i<45;i++) blob(r()*512,r()*512,6+r()*8,'#ffffff',.45);
   }
   else if(kind==='fur'){
-    for(let i=0;i<11000;i++){const x=r()*512,y=r()*512; line(r()<.5?'rgba(0,0,0,.16)':'rgba(255,255,255,.20)',1.4,x,y,x+r()*6-3,y+9);}
+    // Мягкий нежный микро-ворс (без резкой ряби и треугольников)
+    for(let i=0;i<6000;i++){const x=r()*512,y=r()*512; line(r()<.5?'rgba(0,0,0,.09)':'rgba(255,255,255,.12)',1.3,x,y,x+r()*5-2.5,y+8);}
   }
 
-  for(let i=0;i<4500;i++) fill(r()<.5?'rgba(0,0,0,.04)':'rgba(255,255,255,.04)',r()*512,r()*512,2,2);
+  for(let i=0;i<3500;i++) fill(r()<.5?'rgba(0,0,0,.03)':'rgba(255,255,255,.03)',r()*512,r()*512,2,2);
   const t=new T.CanvasTexture(k);
   t.wrapS=t.wrapT=T.RepeatWrapping; t.colorSpace=T.SRGBColorSpace;
   t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=maxAniso;
   return t;
 }
-const mat=(c,k,seed=1,o={})=>{const t=tex(c,k,seed); return M(0xffffff,{map:t,bumpMap:t,bumpScale:.024,...o});};
+const mat=(c,k,seed=1,o={})=>{const t=tex(c,k,seed); return M(0xffffff,{map:t,bumpMap:t,bumpScale:.022,...o});};
 
-// Текстура брызг/луж крови (чёткий альфа-вырез без багов прозрачности)
 function makeSplatTex(){
   const k=document.createElement('canvas'); k.width=k.height=256;
   const g=k.getContext('2d'), r=prng(91);
@@ -209,7 +209,7 @@ const wood=mat('#9c6f3e','crate',22,{roughness:.74});
 const bark=mat('#4a3222','bark',23,{roughness:.92,bumpScale:.035});
 const rock=mat('#606c7d','rock',24,{roughness:.9,bumpScale:.035});
 const pine=mat('#1b5236','pine',25,{roughness:.88,bumpScale:.025});
-const furT=tex('#dedede','fur',26);
+const furT=tex('#ececec','fur',26);
 
 const brass=M(0xd4a448,{roughness:.26,metalness:.85});
 const gold=M(0xe7c04a,{roughness:.3,metalness:.65});
@@ -217,19 +217,20 @@ const darkIron=M(0x1f242d,{roughness:.42,metalness:.72});
 const trimWood=M(0x3a1c11,{roughness:.52});
 const beamWood=M(0x4c2918,{roughness:.65});
 
-// АНАТОМИЧЕСКИЕ МАТЕРИАЛЫ
+// АНАТОМИЧЕСКИЕ МАТЕРИАЛЫ (ПО РЕФЕРЕНСУ)
 const meat=M(0x880a14,{side:T.DoubleSide,roughness:.32});
-const deepMeat=M(0x420308,{side:T.DoubleSide,roughness:.4});
-const boneMat=M(0xeee6d2,{roughness:.46});
-const cartMat=M(0xd8ceb8,{roughness:.58});
-const heartMat=M(0xa60c1a,{roughness:.24});
-const lungMat=M(0xc9626e,{roughness:.44});
-const liverMat=M(0x5e1816,{roughness:.28});
-const stomMat=M(0xd67c76,{roughness:.36});
-const gutMat=M(0xe28d94,{roughness:.32});
-const brainMat=M(0xe4a2ac,{roughness:.38});
-const arteryMat=M(0xc0101e,{roughness:.28});
-const veinMat=M(0x28477a,{roughness:.32});
+const deepMeat=M(0x400308,{side:T.DoubleSide,roughness:.4});
+const boneMat=M(0xefe6d1,{roughness:.44});
+const boneDark=M(0x281e1a,{roughness:.85});
+const cartMat=M(0xd8ceb8,{roughness:.56});
+const heartMat=M(0xb8101e,{roughness:.22});
+const lungMat=M(0xd9737e,{roughness:.42});
+const liverMat=M(0x631915,{roughness:.26});
+const stomMat=M(0xd98078,{roughness:.34});
+const gutMat=M(0xe08a8c,{roughness:.30});
+const brainMat=M(0xe69fa8,{roughness:.36});
+const arteryMat=M(0xc41220,{roughness:.26});
+const veinMat=M(0x2a4a80,{roughness:.30});
 const splatMat=new T.MeshStandardMaterial({map:makeSplatTex(),alphaTest:.35,roughness:.16,metalness:.06,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
 const dropMat=M(0x9a040e,{roughness:.16,metalness:.05});
 const dropDarkMat=M(0x540107,{roughness:.18});
@@ -412,7 +413,7 @@ for(const [z,h,c] of [[.72,.42,0xff7711],[1.0,.52,0xffaa22],[1.28,.40,0xff6611]]
 }
 const fire=new T.PointLight(0xff9444,10,12,1.4); fire.position.set(-3.8,1.15,1); S.add(fire);
 
-// КАРТЫ + НЕВИДИМЫЕ ГРАНИЦЫ НАД ЛЕСОМ
+// КАРТЫ + НЕВИДИМЫЕ ГРАНИЦЫ
 const maps=[{x:40,bg:0x0b1630,name:'ЛЕС'},{x:-40,bg:0x1a0e10,name:'ФАБРИКА'}];
 box(40,-.5,0,18,1,18,snow,3);
 for(const [x,z,w,d] of [[-9.5,0,1,20],[9.5,0,1,20],[0,-9.5,20,1],[0,9.5,20,1]]){
@@ -467,8 +468,8 @@ const facL2=new T.PointLight(0xffb078,18,20,1.25); facL2.position.set(-36,3.8,2)
 // =========================================================================
 let blood=true, sc=1, mode='lobby', map=0, count=1, stun=0, grabber=null, time=0, turned=false;
 const bots=[], enemies=[], drops=[], splats=[], bleeders=[], corpses=[], gore=[], v=V();
+const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0))); return t*t*(3-2*t);};
 
-// Топология единого меша: j=0..12 (j=0/+12 = верх/тыл, j=3 = -X, j=6 = низ/ладонь, j=9 = +X)
 const N_ARM=14, N_PALM=3, K_RING=N_ARM+N_PALM, NS=12, NF=4, NT=3;
 const ARM_VERTS=(K_RING+1)*(NS+1), BASE_K=K_RING*(NS+1), W_L=ARM_VERTS, W_R=ARM_VERTS+1;
 const FDEFS=[
@@ -485,19 +486,17 @@ function armGeo(sideSign){
   const g=new T.BufferGeometry(), uv=new Float32Array(TOTAL_ARM_V*2), ix=[];
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(TOTAL_ARM_V*3),3));
   g.setAttribute('color',new T.BufferAttribute(new Float32Array(TOTAL_ARM_V*3),3));
-  const jT=sideSign<0?9:3; // 9 (+X) для левой руки, 3 (-X) для правой
+  const jT=sideSign<0?9:3;
 
   for(let i=0;i<=K_RING;i++) for(let j=0;j<=NS;j++){
     uv.set([j/NS*2,i/K_RING*3.0],(i*(NS+1)+j)*2);
     if(i<K_RING&&j<NS){
-      // Оставляем чистый 6-угольный проём на внутренней стороне ладони под бесшовный большой палец
       if(i===N_ARM+1&&(j===jT-1||j===jT)) continue;
       const a=i*(NS+1)+j, b=a+NS+1; ix.push(a,b,a+1,b,b+1,a+1);
     }
   }
   uv.set([.5,3.05],W_L*2); uv.set([1.5,3.05],W_R*2);
 
-  // 3 цельных пальца
   for(const f of FDEFS){
     const M0=f.m;
     for(let r=0;r<NF;r++){
@@ -515,7 +514,6 @@ function armGeo(sideSign){
     uv.set([.35,3.8],f.tip*2);
   }
 
-  // Бесшовный большой палец, растущий прямо из внутренней стороны ладони
   const r1=(N_ARM+1)*(NS+1), r2=(N_ARM+2)*(NS+1);
   const tBase=[r1+jT-1,r1+jT,r1+jT+1,r2+jT+1,r2+jT,r2+jT-1];
   for(let r=0;r<NT;r++){
@@ -538,7 +536,6 @@ function armGeo(sideSign){
   return g;
 }
 
-// Раскраска руки: мех сверху/сзади и чёткая кожаная ладошка снизу + подушечка большого пальца и пальцев
 function paintArm(g,furHex,skinHex,sideSign){
   const col=g.attributes.color, fc=new T.Color(furHex), sc0=new T.Color(skinHex);
   const crease=sc0.clone().multiplyScalar(.84), tmp=new T.Color();
@@ -550,22 +547,16 @@ function paintArm(g,furHex,skinHex,sideSign){
   for(let i=0;i<=K_RING;i++){
     const palmT=i<=N_ARM?0:Math.min(1,(i-N_ARM)/2);
     for(let j=0;j<=NS;j++){
-      const ang=Math.PI/2+j/NS*6.2831853, sa=Math.sin(ang); // +1 = верх (тыл), -1 = низ (ладонь!)
+      const ang=Math.PI/2+j/NS*6.2831853, sa=Math.sin(ang);
       let w=0, deep=0;
       if(palmT>0){
-        // Плавная, но хорошо читаемая граница между мехом тыла и светлой кожей ладони снизу
         w=smoothstep(.15,-.32,sa)*palmT;
-        // Лёгкое углубление/складка в центре ладони
         if(sa<-.55&&i>=N_ARM+1&&i<=N_ARM+2) deep=.45*palmT;
-      } else if(i===N_ARM&&sa<-.35){
-        w=.35*smoothstep(-.35,-.9,sa);
-      }
+      } else if(i===N_ARM&&sa<-.35) w=.35*smoothstep(-.35,-.9,sa);
       setC(i*(NS+1)+j,w,deep);
     }
   }
   setC(W_L,.85,.15); setC(W_R,.85,.15);
-
-  // Пальцы: тыльная сторона с мехом у основания, нижняя (ладонная) сторона и кончики — кожа
   for(const f of FDEFS){
     const M0=f.m;
     for(let r=0;r<NF;r++){
@@ -578,13 +569,11 @@ function paintArm(g,furHex,skinHex,sideSign){
     }
     setC(f.tip,1,.05);
   }
-
-  // Большой палец: внутренняя подушечка (смотрящая в ладонь) — кожаная, наружная — мех к основанию
   for(let r=0;r<NT;r++){
     const tipBlend=(r+1)/NT;
     for(let j=0;j<THUMB_M;j++){
       const a=(j-1)/THUMB_M*6.2831853;
-      const inSide=Math.sin(a)*sideSign; // >0 = сторона к ладони
+      const inSide=Math.sin(a)*sideSign;
       const w=Math.max(smoothstep(-.2,.4,inSide),.25+.75*tipBlend);
       setC(THUMB_START+r*THUMB_M+j,Math.min(1,w),inSide>.4?.15:0);
     }
@@ -639,10 +628,9 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
     }
   }
 
-  // Кольца самой руки (угол начинается с +Y, чтобы j=6 всегда был снизу — на ладони!)
   for(let i=0;i<=N_ARM;i++){
     const t=i/N_ARM;
-    let r=(.057-.016*t+.004*Math.sin(t*Math.PI))*s;
+    let r=(.060-.020*t+.004*Math.sin(t*Math.PI))*s;
     if(i===0) r=.008*s;
     else if(lost&&i===N_ARM) r=.005*s;
     else if(lost&&i===N_ARM-1) r=.035*s;
@@ -657,7 +645,6 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
     const p=_pts[N_ARM];
     for(let idx=(N_ARM+1)*(NS+1);idx<TOTAL_ARM_V;idx++) pos.setXYZ(idx,p.x,p.y,p.z);
   } else {
-    // Плавная ладонь: слегка вогнутая снизу (настоящая ладошка!) + выпуклая подушечка у большого пальца
     const palmSpec=[[.021,.048,.034],[.025,.060,.030],[.023,.064,.027]];
     _knuck.copy(wrist);
     for(let p=1;p<=N_PALM;p++){
@@ -669,7 +656,6 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
       const rx=rx0*s, ry=ry0*s, ringOff=(N_ARM+p)*(NS+1);
       for(let j=0;j<=NS;j++){
         const a=Math.PI/2+j/NS*6.2831853, ca=Math.cos(a), sa=Math.sin(a);
-        // Лёгкая анатомическая впадина в центре ладони (sa < 0) и подушечка под большим пальцем
         const cup=(p===2&&sa<-.5)?(.0065*s*(Math.abs(sa)-.5)*2):0;
         const thenar=(p<=2&&sa<-.15&&ca*(-sideSign)>.25)?(-.008*s*ca*(-sideSign)):0;
         const ox=ca*rx, oy=sa*ry+cup+thenar;
@@ -677,14 +663,12 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
       }
     }
 
-    // Перепонки между 3 пальцами
     const setMid=(dst,ia,ib)=>{
       pos.setXYZ(dst,(pos.getX(ia)+pos.getX(ib))*.5-_hFwd.x*.004*s,(pos.getY(ia)+pos.getY(ib))*.5-_hFwd.y*.004*s,(pos.getZ(ia)+pos.getZ(ib))*.5-_hFwd.z*.004*s);
     };
     setMid(W_L,BASE_K+1,BASE_K+5);
     setMid(W_R,BASE_K+11,BASE_K+7);
 
-    // 3 цельных пальца (гнутся вниз в ладонь!)
     const fSteps=[.020,.023,.020,.011], fRads=[1.02,.88,.76,.46], fBends=[.28,.82,1.42,1.68];
     FDEFS.forEach((f,fi)=>{
       const cs=Math.cos(f.splay), sn=Math.sin(f.splay);
@@ -708,18 +692,16 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
       if(tipsOut){tipsOut[fi].p.set(tx,ty,tz); tipsOut[fi].d.copy(_dir);}
     });
 
-    // Бесшовный большой палец с внутренней стороны ладони (чуть согнут естественно и сжимается в кулак)
     const tBase=g.userData.tBase;
     _tBaseMid.set(0,0,0);
     for(const vi of tBase) _tBaseMid.add(_rTmp.set(pos.getX(vi),pos.getY(vi),pos.getZ(vi)));
     _tBaseMid.divideScalar(THUMB_M);
 
-    const inner=-sideSign; // +1 для левой руки, -1 для правой
+    const inner=-sideSign;
     _tPos.copy(_tBaseMid);
     const tSteps=[.024,.022,.015], tRads=[.0185,.0155,.0115], tCurlBase=.32+curl*.85;
     for(let r=0;r<NT;r++){
       const bend=tCurlBase*(r+.5)/NT;
-      // Естественный наклон большого пальца: вперёд, в сторону и чуть вниз к ладони (как в жизни!)
       _tFwd.set(0,0,0)
         .addScaledVector(_hRight,inner*(.62-bend*.48))
         .addScaledVector(_hFwd,.66+bend*.24)
@@ -750,29 +732,33 @@ function updateArm(g,sh,el,palmPos,handQuat,curl,lost,s,sideSign,tipsOut=null){
 }
 
 // =========================================================================
-// ВНУТРЕННИЙ СКЕЛЕТ И ОРГАНЫ ОБЕЗЬЯНЫ (АНАТОМИЯ ПОД ФОРМУ ГОРИЛЛЫ)
+// ВНУТРЕННИЙ СКЕЛЕТ И ОРГАНЫ ОБЕЗЬЯНЫ (ТОЧНО ПО РЕФЕРЕНСУ)
 // =========================================================================
 const ANA_G={
-  vert:new T.CylinderGeometry(.024,.026,.038,10),
-  spin:new T.BoxGeometry(.012,.024,.032),
-  stern:new T.BoxGeometry(.032,.145,.016),
-  clav:new T.CylinderGeometry(.009,.009,.175,8),
-  scap:new T.BoxGeometry(.075,.095,.014),
-  pelv:new T.TorusGeometry(.115,.022,8,18,Math.PI*1.3),
-  trach:new T.CylinderGeometry(.014,.014,.16,10),
-  trRing:new T.TorusGeometry(.015,.0035,6,12),
-  lung:new T.SphereGeometry(.068,14,12),
-  heart:new T.SphereGeometry(.040,14,12),
+  vert:new T.CylinderGeometry(.023,.025,.034,10),
+  spin:new T.BoxGeometry(.011,.020,.028),
+  stern:new T.BoxGeometry(.030,.155,.015),
+  clav:new T.CylinderGeometry(.009,.009,.19,8),
+  scap:new T.BoxGeometry(.078,.095,.014),
+  ilium:new T.SphereGeometry(.072,12,10),
+  pelvRing:new T.TorusGeometry(.032,.010,7,14),
+  pelvArc:new T.TorusGeometry(.105,.020,8,18,Math.PI*1.25),
+  trach:new T.CylinderGeometry(.015,.015,.165,10),
+  trRing:new T.TorusGeometry(.016,.0032,6,12),
+  lung:new T.SphereGeometry(.072,16,12),
+  heart:new T.SphereGeometry(.042,14,12),
   aorta:new T.TorusGeometry(.026,.009,8,14,Math.PI*1.1),
-  liver:new T.SphereGeometry(.058,12,10),
-  stom:new T.SphereGeometry(.044,12,10),
-  gut:new T.TorusKnotGeometry(.046,.016,44,8,3,5),
-  colon:new T.TorusGeometry(.088,.017,8,20,Math.PI*1.35),
-  brain:new T.SphereGeometry(.062,14,12),
-  cereb:new T.SphereGeometry(.034,10,8),
-  cranium:new T.SphereGeometry(.138,18,14),
-  boneEnd:new T.CylinderGeometry(.017,.019,.075,10),
-  ribFull:Array.from({length:6},(_,i)=>new T.TorusGeometry(.118+[.008,.024,.032,.028,.016,.002][i],.0085,7,18,Math.PI*.96))
+  liver:new T.SphereGeometry(.064,14,10),
+  stom:new T.SphereGeometry(.046,12,10),
+  gut:new T.TorusKnotGeometry(.050,.017,52,8,3,5),
+  colon:new T.TorusGeometry(.092,.018,8,20,Math.PI*1.4),
+  brain:new T.SphereGeometry(.066,14,12),
+  cereb:new T.SphereGeometry(.036,10,8),
+  cranium:new T.SphereGeometry(.122,16,14),
+  socket:new T.SphereGeometry(.032,10,8),
+  jaw:new T.BoxGeometry(.095,.052,.068),
+  boneEnd:new T.CylinderGeometry(.016,.018,.082,10),
+  ribFull:Array.from({length:7},(_,i)=>new T.TorusGeometry(.116+[.004,.022,.034,.036,.028,.014,-.002][i],.0082,7,18,Math.PI*.96))
 };
 
 function partMesh(geo,mat0,x,y,z,p,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
@@ -780,257 +766,298 @@ function partMesh(geo,mat0,x,y,z,p,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
   o.castShadow=false; o.receiveShadow=true; p.add(o); return o;
 }
 
-// Скелет и органы для половинок торса при разрыве (kind: 'horiz' | 'vert', side: -1 | 1)
+// Анатомия торса (скелет + органы как на 3-й и 4-й модели референса)
 function buildTorsoAnatomy(kind='full',side=0){
   const g=new T.Group();
   const top=(kind==='full')||(kind==='horiz'&&side>0)||(kind==='vert');
   const bot=(kind==='full')||(kind==='horiz'&&side<0)||(kind==='vert');
   const left=(kind==='full')||(kind==='horiz')||(kind==='vert'&&side<0);
   const right=(kind==='full')||(kind==='horiz')||(kind==='vert'&&side>0);
-  let heartObj=null;
 
-  // Позвоночник (9 позвонков с остистыми отростками по задней стенке)
-  for(let i=0;i<9;i++){
-    const y=.22-i*.054;
-    if(kind==='horiz'&&((side>0&&y<-.02)||(side<0&&y>.02))) continue;
-    const z=.11+Math.sin(i*.4)*.015;
+  // 10 позвонков от шеи до таза
+  for(let i=0;i<10;i++){
+    const y=.225-i*.049;
+    if(kind==='horiz'&&((side>0&&y<-.015)||(side<0&&y>.015))) continue;
+    const z=.105+Math.sin(i*.38)*.014;
     partMesh(ANA_G.vert,boneMat,0,y,z,g);
-    partMesh(ANA_G.spin,boneMat,0,y,z+.022,g);
+    partMesh(ANA_G.spin,boneMat,0,y,z+.021,g);
   }
 
   if(top){
-    // Грудина и ключицы
-    if(kind!=='vert') partMesh(ANA_G.stern,boneMat,0,.065,-.135,g);
+    if(kind!=='vert') partMesh(ANA_G.stern,boneMat,0,.072,-.132,g);
     if(left){
-      partMesh(ANA_G.clav,boneMat,-.095,.165,-.08,g,1,1,1,.2,.25,Math.PI/2-.22);
-      partMesh(ANA_G.scap,boneMat,-.11,.08,.125,g,1,1,1,0,.22,.15);
+      partMesh(ANA_G.clav,boneMat,-.102,.175,-.075,g,1,1,1,.18,.22,Math.PI/2-.20);
+      partMesh(ANA_G.scap,boneMat,-.115,.085,.122,g,1,1,1,0,.22,.15);
     }
     if(right){
-      partMesh(ANA_G.clav,boneMat,.095,.165,-.08,g,1,1,1,.2,-.25,-Math.PI/2+.22);
-      partMesh(ANA_G.scap,boneMat,.11,.08,.125,g,1,1,1,0,-.22,-.15);
+      partMesh(ANA_G.clav,boneMat,.102,.175,-.075,g,1,1,1,.18,-.22,-Math.PI/2+.20);
+      partMesh(ANA_G.scap,boneMat,.115,.085,.122,g,1,1,1,0,-.22,-.15);
     }
-    // 6 пар рёбер (обнимают грудную клетку)
-    for(let i=0;i<6;i++){
-      const y=.145-i*.036;
+    // 7 пар изогнутых рёбер
+    for(let i=0;i<7;i++){
+      const y=.158-i*.031;
       if(kind==='horiz'&&side>0&&y<-.015) continue;
       const rg=ANA_G.ribFull[i];
-      if(left) partMesh(rg,boneMat,0,y,-.01,g,1.02,.88,1,Math.PI/2+.14,0,Math.PI/2);
-      if(right) partMesh(rg,boneMat,0,y,-.01,g,1.02,.88,1,Math.PI/2+.14,0,-Math.PI/2);
+      if(left) partMesh(rg,boneMat,0,y,-.012,g,1.04,.86,1,Math.PI/2+.14,0,Math.PI/2);
+      if(right) partMesh(rg,boneMat,0,y,-.012,g,1.04,.86,1,Math.PI/2+.14,0,-Math.PI/2);
     }
     // Трахея с хрящевыми кольцами
     if(kind!=='vert'||side>0){
-      partMesh(ANA_G.trach,cartMat,0,.175,-.015,g);
-      for(let i=0;i<5;i++) partMesh(ANA_G.trRing,boneMat,0,.12+i*.028,-.015,g,1,1,1,Math.PI/2);
+      partMesh(ANA_G.trach,cartMat,0,.185,-.015,g);
+      for(let i=0;i<6;i++) partMesh(ANA_G.trRing,boneMat,0,.12+i*.024,-.015,g,1,1,1,Math.PI/2);
     }
-    // Лёгкие (левое и правое)
-    if(left) partMesh(ANA_G.lung,lungMat,-.082,.055,-.005,g,.82,1.35,.95,0,0,.12);
-    if(right) partMesh(ANA_G.lung,lungMat,.085,.058,-.005,g,.88,1.4,.98,0,0,-.12);
-    // Сердце + аорта + полая вена (слегка слева)
+    // Два крупных розовых лёгких
+    if(left) partMesh(ANA_G.lung,lungMat,-.084,.062,-.005,g,.82,1.38,.92,0,0,.14);
+    if(right) partMesh(ANA_G.lung,lungMat,.086,.064,-.005,g,.86,1.42,.95,0,0,-.14);
+    // Сердце + аорта (слегка слева между лёгкими)
     if(left){
-      heartObj=new T.Group(); heartObj.position.set(-.024,.035,-.048); g.add(heartObj);
-      partMesh(ANA_G.heart,heartMat,0,0,0,heartObj,.92,1.22,.88,.1,0,.28);
-      partMesh(ANA_G.aorta,arteryMat,.008,.045,.006,heartObj,1,1,1,0,.4,.2);
-      partMesh(ANA_G.trach,veinMat,.028,.042,.01,heartObj,.65,.45,.65);
+      partMesh(ANA_G.heart,heartMat,-.018,.040,-.048,g,.92,1.22,.88,.1,0,.28);
+      partMesh(ANA_G.aorta,arteryMat,-.010,.085,-.042,g,1,1,1,0,.4,.2);
+      partMesh(ANA_G.trach,veinMat,.012,.082,-.038,g,.62,.42,.62);
     }
   }
 
   if(bot){
-    // Тазовые кости
-    partMesh(ANA_G.pelv,boneMat,0,-.205,.01,g,1.05,.72,.82,Math.PI/2,.15,-Math.PI*.15);
-    // Печень (справа под рёбрами)
-    if(right) partMesh(ANA_G.liver,liverMat,.068,-.052,-.042,g,1.25,.68,.85,0,-.2,-.25);
-    // Желудок (слева)
-    if(left) partMesh(ANA_G.stom,stomMat,-.068,-.058,-.032,g,1.05,.82,.78,.2,.2,.35);
-    // Толстый и тонкий кишечник
-    const gx=kind==='vert'?(side<0?-.055:.055):0, gs=kind==='vert'?.68:1;
-    partMesh(ANA_G.gut,gutMat,gx,-.138,-.028,g,gs*1.15,gs*.78,gs*.9);
-    if(kind!=='vert') partMesh(ANA_G.colon,gutMat,0,-.128,-.022,g,1.08,.92,.75,0,0,-Math.PI*.18);
+    // Таз с крыльями подвздошных костей и кольцами (как на референсе!)
+    partMesh(ANA_G.pelvArc,boneMat,0,-.195,.01,g,1.05,.72,.82,Math.PI/2,.15,-Math.PI*.12);
+    if(left){
+      partMesh(ANA_G.ilium,boneMat,-.085,-.175,.02,g,.65,1.05,.45,.2,.4,.32);
+      partMesh(ANA_G.pelvRing,boneMat,-.048,-.225,-.015,g,1,1,1,.2,.3,0);
+    }
+    if(right){
+      partMesh(ANA_G.ilium,boneMat,.085,-.175,.02,g,.65,1.05,.45,.2,-.4,-.32);
+      partMesh(ANA_G.pelvRing,boneMat,.048,-.225,-.015,g,1,1,1,.2,-.3,0);
+    }
+    // Печень (справа, тёмно-красная) + желудок (слева)
+    if(right) partMesh(ANA_G.liver,liverMat,.066,-.046,-.042,g,1.32,.66,.86,0,-.2,-.24);
+    if(left) partMesh(ANA_G.stom,stomMat,-.066,-.054,-.034,g,1.08,.82,.78,.2,.2,.35);
+    // Свёрнутый кишечник внизу живота
+    const gx=kind==='vert'?(side<0?-.052:.052):0, gs=kind==='vert'?.68:1;
+    partMesh(ANA_G.gut,gutMat,gx,-.132,-.028,g,gs*1.18,gs*.78,gs*.9);
+    if(kind!=='vert') partMesh(ANA_G.colon,gutMat,0,-.125,-.022,g,1.10,.92,.76,0,0,-Math.PI*.2);
   }
-  return {g,heartObj};
+  return g;
 }
 
-// Срез шеи с позвонком и трахеей (при отрыве головы)
+// Срез шеи с позвонком, трахеей и сосудами
 function buildNeckCap(isHeadSide){
   const g=new T.Group();
-  partMesh(new T.CircleGeometry(isHeadSide?.09:.105,24),meat,0,0,0,g,1,1,1,isHeadSide?Math.PI/2:-Math.PI/2);
-  partMesh(new T.CircleGeometry(isHeadSide?.065:.08,18),deepMeat,0,isHeadSide?-.002:.002,0,g,1,1,1,isHeadSide?Math.PI/2:-Math.PI/2);
-  // Торчащий шейный позвонок + срез трахеи + сосуды
-  partMesh(ANA_G.vert,boneMat,0,isHeadSide?-.014:.016,.024,g,.85,.8,.85);
+  partMesh(new T.CircleGeometry(isHeadSide?.092:.105,24),meat,0,0,0,g,1,1,1,isHeadSide?Math.PI/2:-Math.PI/2);
+  partMesh(new T.CircleGeometry(isHeadSide?.066:.080,18),deepMeat,0,isHeadSide?-.002:.002,0,g,1,1,1,isHeadSide?Math.PI/2:-Math.PI/2);
+  partMesh(ANA_G.vert,boneMat,0,isHeadSide?-.016:.018,.022,g,.85,.85,.85);
   partMesh(ANA_G.trRing,cartMat,0,isHeadSide?-.006:.008,-.022,g,1.05,1.05,1.4,Math.PI/2);
   partMesh(ANA_G.boneEnd,arteryMat,-.028,isHeadSide?-.004:.006,-.008,g,.32,.25,.32);
   partMesh(ANA_G.boneEnd,veinMat,.028,isHeadSide?-.004:.006,-.008,g,.32,.25,.32);
   return g;
 }
 
-// Локальное вскрытие раны при ударе: показывает ТОЧНО те кости и органы, которые находятся в этом месте!
+// Вскрытие раны при ударе (показывает череп+мозг в голове, рёбра+лёгкие+сердце в груди, печень+кишечник в животе)
 function buildLocalWound(isHead,localDir){
   const w=new T.Group();
-  // Тёмное рваное отверстие в плоти
-  partMesh(new T.CircleGeometry(.092,20),meat,0,0,-.002,w);
-  partMesh(new T.CircleGeometry(.074,18),deepMeat,0,0,.001,w);
+  partMesh(new T.CircleGeometry(.094,20),meat,0,0,-.002,w);
+  partMesh(new T.CircleGeometry(.076,18),deepMeat,0,0,.001,w);
 
   if(isHead){
-    // Скол белого черепа + два полушария мозга с извилинами
-    partMesh(new T.TorusGeometry(.076,.013,7,20),boneMat,0,0,.008,w);
-    partMesh(ANA_G.brain,brainMat,-.026,.004,.012,w,.55,.82,.42);
-    partMesh(ANA_G.brain,brainMat,.026,.004,.012,w,.55,.82,.42);
-    for(const y of [-.022,0,.022]) partMesh(new T.TorusGeometry(.032,.0065,6,14),stomMat,0,y,.030,w,1.35,.5,.5);
+    partMesh(new T.TorusGeometry(.078,.014,7,20),boneMat,0,0,.008,w);
+    if(localDir.z<-.45&&localDir.y<.1){
+      // Удар в лицо -> обнажается черепная глазница и челюсть с зубами!
+      partMesh(ANA_G.cranium,boneMat,0,.01,.002,w,.55,.55,.25);
+      partMesh(ANA_G.socket,boneDark,-.026,.022,.022,w,.7,.65,.5);
+      partMesh(ANA_G.socket,boneDark,.026,.022,.022,w,.7,.65,.5);
+      partMesh(ANA_G.jaw,boneMat,0,-.032,.018,w,.75,.6,.35);
+    } else {
+      // Удар в череп -> два полушария мозга и мозжечок!
+      partMesh(ANA_G.brain,brainMat,-.027,.006,.012,w,.54,.84,.42);
+      partMesh(ANA_G.brain,brainMat,.027,.006,.012,w,.54,.84,.42);
+      partMesh(ANA_G.cereb,stomMat,0,-.038,.014,w,.9,.55,.45);
+      for(const y of [-.020,.004,.026]) partMesh(new T.TorusGeometry(.032,.0062,6,14),stomMat,0,y,.030,w,1.35,.5,.5);
+    }
     return w;
   }
 
   const y=localDir.y, z=localDir.z;
   if(z>.35){
-    // Удар в спину -> позвоночник + задние рёбра
     for(let i=-2;i<=2;i++){
       partMesh(ANA_G.vert,boneMat,0,i*.032,.012,w,.78,.72,.68);
       partMesh(new T.TorusGeometry(.062,.007,6,14,Math.PI),boneMat,0,i*.032,.006,w,1,.45,1,Math.PI/2);
     }
   } else if(y>-.02){
-    // Удар в грудь -> сломанные рёбра + лёгкие + сердце
     partMesh(ANA_G.lung,lungMat,-.036,.008,.008,w,.48,.78,.42);
     partMesh(ANA_G.lung,lungMat,.036,.008,.008,w,.48,.78,.42);
     partMesh(ANA_G.heart,heartMat,-.012,.005,.022,w,.65,.78,.52);
     partMesh(ANA_G.aorta,arteryMat,-.006,.028,.024,w,.55,.55,.55);
     for(const ry of [-.036,0,.036]) partMesh(new T.TorusGeometry(.068,.0075,6,16,Math.PI),boneMat,0,ry,.026,w,1,.42,1,Math.PI/2);
   } else {
-    // Удар в живот -> печень, желудок, кишечник
-    partMesh(ANA_G.liver,liverMat,.028,.026,.012,w,.58,.42,.42);
+    partMesh(ANA_G.liver,liverMat,.028,.026,.012,w,.60,.44,.42);
     partMesh(ANA_G.stom,stomMat,-.028,.024,.012,w,.55,.48,.42);
-    partMesh(ANA_G.gut,gutMat,0,-.016,.022,w,.88,.62,.52);
+    partMesh(ANA_G.gut,gutMat,0,-.016,.022,w,.92,.64,.52);
     partMesh(new T.TorusGeometry(.062,.007,6,16,Math.PI),boneMat,0,.048,.024,w,1,.4,1,Math.PI/2);
   }
   return w;
 }
 
-// СКУЛЬПТУРНЫЕ ПЛАВНЫЕ ОБЕЗЬЯНЫ (БЕЗ СТЫКОВ РАЗНЫХ ФИГУР)
-const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0))); return t*t*(3-2*t);};
+// =========================================================================
+// ПЛАВНАЯ СКУЛЬПТУРА ОБЕЗЬЯНЫ (ТОЧНО КАК НА РЕФЕРЕНСЕ, БЕЗ ТРЕУГОЛЬНИКОВ)
+// =========================================================================
 function paintHeadGeo(g,furHex,skinHex){
   const pos=g.attributes.position, n=pos.count;
   const cols=g.attributes.color?g.attributes.color.array:new Float32Array(n*3);
   const fc=new T.Color(furHex), sc0=new T.Color(skinHex), tmp=new T.Color();
   for(let i=0;i<n;i++){
     const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), len=Math.hypot(x,y,z)||1;
-    const nx=x/len, ny=y/len, nz=z/len, front=smoothstep(.1,.75,-nz);
-    const eyeMask=front*smoothstep(.62,.34,Math.hypot(nx/1.05,(ny-.20)/.52));
-    const muzMask=front*smoothstep(.66,.38,Math.hypot(nx/1.08,(ny+.30)/.62));
-    tmp.copy(fc).lerp(sc0,Math.max(eyeMask,muzMask));
+    const nx=x/len, ny=y/len, nz=z/len, front=smoothstep(.08,.68,-nz);
+    // М-образная маска лица вокруг глаз (как на референсе) + светлая морда
+    const eyeL=smoothstep(.42,.24,Math.hypot((nx+.28)/1.05,(ny-.17)/.95));
+    const eyeR=smoothstep(.42,.24,Math.hypot((nx-.28)/1.05,(ny-.17)/.95));
+    const muz=smoothstep(.64,.36,Math.hypot(nx/1.12,(ny+.28)/.66));
+    const mask=front*Math.max(eyeL,eyeR,muz);
+    tmp.copy(fc).lerp(sc0,mask);
     cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
   }
   if(!g.attributes.color) g.setAttribute('color',new T.BufferAttribute(cols,3)); else g.attributes.color.needsUpdate=true;
 }
 function makeHeadGeo(furHex,skinHex){
-  const g=new T.SphereGeometry(.17,32,24), pos=g.attributes.position, n=pos.count;
+  const g=new T.SphereGeometry(.17,36,28), pos=g.attributes.position, n=pos.count;
   for(let i=0;i<n;i++){
     let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
     const len=Math.hypot(x,y,z)||1, nx=x/len, ny=y/len, nz=z/len;
     const front=smoothstep(.1,.75,-nz);
-    const muzzle=front*smoothstep(.25,-.18,ny)*smoothstep(.75,.15,Math.abs(nx));
-    const cheeks=smoothstep(.0,.6,-nz)*smoothstep(.55,.15,Math.abs(ny+.08))*smoothstep(.35,.85,Math.abs(nx));
-    const brow=front*smoothstep(.28,.55,ny)*smoothstep(.72,.45,ny)*smoothstep(.8,.1,Math.abs(nx));
-    const eyeSocket=front*smoothstep(.36,.08,Math.hypot(Math.abs(nx)-.34,ny-.22));
-    const neckBlend=smoothstep(-.72,-.98,ny);
-    x*=(1+.06*cheeks-.08*neckBlend);
-    y*=(1+.04*smoothstep(.3,.9,ny)+.05*neckBlend);
-    z-=(.052*muzzle+.015*brow-.012*eyeSocket);
+    const muzzle=front*smoothstep(.20,-.20,ny)*smoothstep(.76,.12,Math.abs(nx));
+    const cheeks=smoothstep(-.05,.65,-nz)*smoothstep(.52,.12,Math.abs(ny+.10))*smoothstep(.30,.85,Math.abs(nx));
+    const brow=front*smoothstep(.26,.54,ny)*smoothstep(.72,.44,ny)*smoothstep(.8,.08,Math.abs(nx));
+    const eyeSocket=front*smoothstep(.34,.06,Math.hypot(Math.abs(nx)-.32,ny-.18));
+    const jawTaper=smoothstep(-.45,-.95,ny);
+    x*=(1+.08*cheeks-.14*jawTaper);
+    y*=(1+.04*smoothstep(.3,.9,ny));
+    z-=(.056*muzzle+.014*brow-.012*eyeSocket);
     pos.setXYZ(i,x,y,z);
   }
   paintHeadGeo(g,furHex,skinHex);
   g.computeVertexNormals();
   return g;
 }
-function paintTorsoGeo(g,furHex,skinHex){
+
+function sculptTorsoVerts(g,furHex,skinHex){
   const pos=g.attributes.position, n=pos.count;
   const cols=g.attributes.color?g.attributes.color.array:new Float32Array(n*3);
-  const fc=new T.Color(furHex), bc=new T.Color(furHex).lerp(new T.Color(skinHex),.26), tmp=new T.Color();
-  for(let i=0;i<n;i++){
-    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), len=Math.hypot(x,y,z)||1;
-    const nx=x/len, ny=y/len, nz=z/len;
-    const belly=smoothstep(.2,.85,-nz)*smoothstep(.7,.2,Math.abs(nx))*smoothstep(.75,.15,Math.abs(ny+.05));
-    tmp.copy(fc).lerp(bc,belly);
-    cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
-  }
-  if(!g.attributes.color) g.setAttribute('color',new T.BufferAttribute(cols,3)); else g.attributes.color.needsUpdate=true;
-}
-function makeTorsoGeo(furHex,skinHex){
-  const g=new T.SphereGeometry(.24,32,24), pos=g.attributes.position, n=pos.count;
+  const fc=new T.Color(furHex), bc=new T.Color(skinHex).lerp(new T.Color(0xfff1dc),.25), tmp=new T.Color();
   for(let i=0;i<n;i++){
     let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
     const len=Math.hypot(x,y,z)||1, nx=x/len, ny=y/len, nz=z/len;
-    const shoulders=smoothstep(-.1,.65,ny)*smoothstep(.95,.45,ny);
-    const waist=smoothstep(.1,-.75,ny);
-    const neckRise=smoothstep(.74,.99,ny);
-    x*=(1+.13*shoulders-.12*waist-.35*neckRise);
-    y=y*1.14+.075*neckRise;
-    z*=(.86+.10*smoothstep(.0,.7,-nz)*shoulders-.30*neckRise);
+    // Широкие плечи и плавно сужающийся округлый торс гориллы (как на референсе!)
+    const chest=smoothstep(-.15,.55,ny)*smoothstep(.96,.42,ny);
+    const waist=smoothstep(.05,-.82,ny);
+    const neck=smoothstep(.76,.99,ny);
+    x*=(1+.20*chest-.16*waist-.38*neck);
+    y=y*1.16+.068*neck;
+    z*=(.86+.12*smoothstep(.0,.75,-nz)*chest-.08*waist-.28*neck);
     pos.setXYZ(i,x,y,z);
+    // Чёткое плавное светлое овальное пятно на животе (как на картинке!)
+    const front=smoothstep(.12,.55,-nz);
+    const oval=smoothstep(.64,.46,Math.hypot(nx/.86,(ny+.06)/1.08));
+    tmp.copy(fc).lerp(bc,front*oval);
+    cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
   }
-  paintTorsoGeo(g,furHex,skinHex);
+  if(!g.attributes.color) g.setAttribute('color',new T.BufferAttribute(cols,3)); else g.attributes.color.needsUpdate=true;
   g.computeVertexNormals();
   return g;
+}
+function makeTorsoGeo(furHex,skinHex){return sculptTorsoVerts(new T.SphereGeometry(.24,36,28),furHex,skinHex);}
+function makeTorsoHalfGeo(furHex,skinHex,kind,side){
+  const g=kind==='vert'
+    ?new T.SphereGeometry(.24,24,22,side<0?-Math.PI/2:Math.PI/2,Math.PI)
+    :new T.SphereGeometry(.24,32,14,0,Math.PI*2,side>0?0:Math.PI/2,Math.PI/2);
+  return sculptTorsoVerts(g,furHex,skinHex);
+}
+function paintTorsoOnly(g,furHex,skinHex){
+  const pos=g.attributes.position, n=pos.count, cols=g.attributes.color.array;
+  const fc=new T.Color(furHex), bc=new T.Color(skinHex).lerp(new T.Color(0xfff1dc),.25), tmp=new T.Color();
+  for(let i=0;i<n;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), len=Math.hypot(x,y,z)||1;
+    const nx=x/len, ny=y/len, nz=z/len;
+    const front=smoothstep(.12,.55,-nz), oval=smoothstep(.64,.46,Math.hypot(nx/.86,(ny+.06)/1.08));
+    tmp.copy(fc).lerp(bc,front*oval);
+    cols[i*3]=tmp.r; cols[i*3+1]=tmp.g; cols[i*3+2]=tmp.b;
+  }
+  g.attributes.color.needsUpdate=true;
 }
 
 function monkey(col,s=1,evil=false){
   const g=new T.Group(); S.add(g); g.scale.setScalar(s);
-  const skinCol=evil?0x6e5562:0xf4c497;
-  const F=M(col,{map:furT,bumpMap:furT,bumpScale:.02,roughness:.92});
-  const Fv=M(0xffffff,{map:furT,bumpMap:furT,bumpScale:.02,roughness:.90,vertexColors:true});
-  const K=M(skinCol,{roughness:.58}), B=M(0x14090a,{roughness:.18}), W=M(0xffffff,{roughness:.25}), red=M(0xd62f3a,{map:furT,bumpMap:furT,bumpScale:.018,roughness:.9});
+  const skinCol=evil?0x6e5562:0xf3c698;
+  const F=M(col,{map:furT,bumpMap:furT,bumpScale:.014,roughness:.88});
+  const Fv=M(0xffffff,{map:furT,bumpMap:furT,bumpScale:.014,roughness:.86,vertexColors:true});
+  const K=M(skinCol,{roughness:.55}), B=M(0x160b0c,{roughness:.18}), W=M(0xffffff,{roughness:.24});
 
   const torso=add(makeTorsoGeo(col,skinCol),Fv,0,-.38,0,g); torso.userData.r=.25;
   const head=add(makeHeadGeo(col,skinCol),Fv,0,0,0,g); head.userData.r=.175;
-  const ball=(r,m,x,y,z,p=head)=>add(new T.SphereGeometry(r,16,12),m,x,y,z,p);
+  const ball=(r,m,x,y,z,p=head)=>add(new T.SphereGeometry(r,18,14),m,x,y,z,p);
 
   for(const x of [-1,1]){
-    ball(.040,evil?M(0xff2a00,{emissive:0xff2a00,emissiveIntensity:1.6}):W,x*.056,.038,-.138);
-    ball(.019,B,x*.052,.036,-.170); ball(.006,W,x*.046,.044,-.186);
-    const ear=ball(.068,F,x*.164,.012,-.008); ear.scale.set(.85,1.02,.38); ear.rotation.y=x*.25;
-    const earIn=ball(.042,K,x*.166,.012,-.024); earIn.scale.set(.75,.9,.28); earIn.rotation.y=x*.25;
-    const nos=ball(.010,B,x*.020,-.028,-.206); nos.scale.set(1,.7,.6);
+    // Выразительные глаза с мягким веком/бровью (как на референсе)
+    ball(.043,evil?M(0xff2a00,{emissive:0xff2a00,emissiveIntensity:1.6}):W,x*.054,.034,-.138);
+    ball(.020,B,x*.050,.032,-.174); ball(.0065,W,x*.044,.041,-.191);
+    const lid=add(new T.SphereGeometry(.045,14,10,0,Math.PI*2,0,Math.PI*.42),F,x*.054,.038,-.138,head);
+    lid.rotation.set(evil?.28:(x>0?.32:.05),0,x*(evil?.35:-.08));
+    // Круглые гладкие уши с внутренней чашей
+    const ear=ball(.070,F,x*.168,.015,-.006); ear.scale.set(.88,1.02,.36); ear.rotation.y=x*.22;
+    const earIn=ball(.046,K,x*.170,.015,-.022); earIn.scale.set(.78,.90,.25); earIn.rotation.y=x*.22;
+    // Ноздри
+    const nos=ball(.0095,B,x*.019,-.028,-.210); nos.scale.set(1.1,.65,.55);
     if(evil){
-      add(new T.ConeGeometry(.012,.042,8),W,x*.024,-.092,-.202,head).rotation.x=Math.PI;
-      const horn=add(new T.ConeGeometry(.038,.17,12),M(0xd8ccb0,{roughness:.45}),x*.095,.17,-.02,head);
+      add(new T.ConeGeometry(.012,.042,8),W,x*.024,-.092,-.204,head).rotation.x=Math.PI;
+      const horn=add(new T.ConeGeometry(.038,.17,14),M(0xd8ccb0,{roughness:.45}),x*.095,.17,-.02,head);
       horn.rotation.set(.18,0,-x*.48);
     }
   }
-  const mouth=ball(1,B,0,-.076,-.202); mouth.scale.set(.052,.009,.014);
+  // Улыбающийся рот с белыми зубами (как на референсе)
+  const mouth=ball(1,B,0,-.076,-.204); mouth.scale.set(.056,.013,.014);
+  const teeth=add(new RB(.076,.016,.014,2,.005),W,0,-.068,-.212,head); teeth.castShadow=false;
+
+  // Фирменный хохолок из 3 гладких прядей на макушке (как на картинке!)
   if(!evil){
-    const h=new T.Group(); h.position.set(0,.135,.01); h.rotation.set(-.08,0,-.26); head.add(h);
-    add(new T.TorusGeometry(.108,.026,10,24),W,0,0,0,h).rotation.x=Math.PI/2;
-    add(new T.ConeGeometry(.102,.21,18),red,0,.105,0,h); ball(.036,W,0,.215,0,h);
-    const scarf=add(new T.TorusGeometry(.138,.038,10,24),red,0,-.155,0,g); scarf.rotation.x=Math.PI/2;
+    for(const [tx,ty,tz,rx,rz,h] of [[-.015,.185,-.01,-.18,.22,.085],[.014,.192,.005,-.10,-.16,.095],[.032,.178,.02,.05,-.44,.072]]){
+      const tuft=add(new T.ConeGeometry(.024,h,12),F,tx,ty,tz,head);
+      tuft.rotation.set(rx,0,rz);
+    }
   }
 
-  // Эластичная шея с костью внутри (видна при растягивании головы!)
+  // Эластичная шея с костью и трахеей внутри (видна при растягивании головы)
   const neckBridge=new T.Group(); neckBridge.visible=false; g.add(neckBridge);
   partMesh(new T.CylinderGeometry(.062,.085,1,12),meat,0,0,0,neckBridge);
-  partMesh(new T.CylinderGeometry(.024,.026,1.02,8),boneMat,0,0,.025,neckBridge);
+  partMesh(new T.CylinderGeometry(.023,.025,1.02,8),boneMat,0,0,.024,neckBridge);
+  partMesh(new T.CylinderGeometry(.014,.014,1.02,8),cartMat,0,0,-.022,neckBridge);
 
   const arms=[-1,1].map(x=>{
     const ag=armGeo(x); paintArm(ag,col,skinCol,x);
     const m=new T.Mesh(ag,Fv); m.frustumCulled=false; m.castShadow=m.receiveShadow=true; S.add(m);
     const hand=new T.Group(); S.add(hand);
     const tips=evil?FDEFS.map(()=>({p:V(),d:V(),claw:add(clawGeo,B,0,0,0)})):null;
-    // Культя с торчащей белой костью руки внутри мяса!
     const stump=new T.Group(); stump.visible=false; S.add(stump);
     partMesh(new T.SphereGeometry(.052,12,10),meat,0,0,0,stump);
-    partMesh(ANA_G.boneEnd,boneMat,0,-.016,0,stump,.9,.75,.9);
-    return {x,m,hand,tips,stump,sh:V(),el:V(),lost:0,curl:.2,ragPos:null,ragVel:V()};
+    partMesh(ANA_G.boneEnd,boneMat,0,-.018,0,stump,.9,.75,.9);
+    return {x,m,hand,tips,stump,sh:V(),el:V(),lost:0,curl:.2,ragPos:null,ragVel:V(),ext:null};
   });
   g.rotation.order='YXZ';
-  return {g,head,torso,mouth,neckBridge,arms,s,F,Fv,furCol:col,skinCol,evil,cd:0,hits:[],vel:V(),av:V(),th:0,hh:0,dead:false,noCol:0,headOff:V(),headPulling:false,box:new T.Box3()};
+  return {
+    g,head,torso,mouth,neckBridge,arms,s,F,Fv,furCol:col,skinCol,evil,
+    cd:0,hits:[],vel:V(),av:V(),th:0,hh:0,dead:false,noCol:0,
+    headOff:V(),headPulling:false,torsoStretching:false,box:new T.Box3()
+  };
 }
 
 function recolorMonkey(m,furHex,skinHex){
   m.furCol=furHex; m.skinCol=skinHex; m.F.color.set(furHex);
   paintHeadGeo(m.head.geometry,furHex,skinHex);
-  paintTorsoGeo(m.torso.geometry,furHex,skinHex);
+  paintTorsoOnly(m.torso.geometry,furHex,skinHex);
   m.arms.forEach(a=>paintArm(a.m.geometry,furHex,skinHex,a.x));
 }
 
 function pose(m,to){
   m.g.updateMatrixWorld();
+  const sx=m.torso.scale.x||1;
   m.arms.forEach((a,i)=>{
-    m.g.localToWorld(a.sh.set(a.x*.19,-.26,0));
+    m.g.localToWorld(a.sh.set(a.x*.22*sx,-.25,0));
     const h=a.ext||to[i];
     a.el.lerpVectors(a.sh,h,.5).add(V(a.x*.09,-.08,.04).applyQuaternion(m.g.quaternion).multiplyScalar(m.s));
     a.hand.position.copy(h); a.hand.scale.setScalar(m.s); a.hand.visible=!a.lost;
@@ -1057,7 +1084,7 @@ function pose(m,to){
 }
 
 // =========================================================================
-// КАЧЕСТВЕННАЯ СИСТЕМА КРОВИ, БРЫЗГ, ЛУЖ, РАН И РАЗРЫВАНИЯ (И ЖИВЫХ, И ТРУПОВ)
+// КАЧЕСТВЕННАЯ КРОВЬ, ОСТАНКИ И РАЗРЫВАНИЕ (ВСЁ ОСТАЁТСЯ В РУКАХ!)
 // =========================================================================
 const dropGeo=new T.SphereGeometry(.016,6,5), splatGeo=new T.PlaneGeometry(.45,.45);
 function spawnSplat(pos,norm,size=.35){
@@ -1070,12 +1097,12 @@ function spawnSplat(pos,norm,size=.35){
   o.receiveShadow=true; o.castShadow=false;
   S.add(o);
   splats.push({m:o,target:size*(.75+Math.random()*.55),t:45});
-  if(splats.length>85){S.remove(splats.shift().m);}
+  if(splats.length>85) S.remove(splats.shift().m);
 }
 function spray(p,n,dir=null,power=2.6){
   if(!blood) return;
-  const count=Math.min(n,48);
-  for(let i=0;i<count;i++){
+  const cnt=Math.min(n,48);
+  for(let i=0;i<cnt;i++){
     if(drops.length>130) S.remove(drops.shift().m);
     const sz=.55+Math.random()*1.25;
     const m=add(dropGeo,i%3===0?dropDarkMat:dropMat,p.x,p.y,p.z);
@@ -1091,40 +1118,69 @@ function addBleeder(obj,localOff,dur=4.2){
 }
 
 function makeCorpse(pos,parts,vel,opts={}){
-  const g=new T.Group(); g.position.copy(pos); S.add(g); g.updateMatrixWorld();
-  for(const o of parts) g.attach(o);
+  const g=new T.Group(); g.position.copy(pos);
+  if(opts.quat) g.quaternion.copy(opts.quat);
+  S.add(g); g.updateMatrixWorld();
+  if(opts.localParts) for(const o of parts) g.add(o);
+  else for(const o of parts) g.attach(o);
   const cp={
     m:g, v:vel.clone(), av:V((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6),
     t:75, r:opts.r||.18, held:null, noCol:.35, cd:0, box:new T.Box3(),
     kind:opts.kind||'part', mainMesh:opts.mainMesh||null, hits:opts.hits||[],
-    canRip:!!opts.canRip, furCol:opts.furCol||0x9a6233, skinCol:opts.skinCol||0xf4c497,
-    evil:!!opts.evil, F:opts.F||null, Fv:opts.Fv||null
+    canRip:!!opts.canRip, furCol:opts.furCol||0xc86a2e, skinCol:opts.skinCol||0xf3c698,
+    evil:!!opts.evil, F:opts.F||null, Fv:opts.Fv||null, stretching:false
   };
   corpses.push(cp);
   if(corpses.length>18){const old=corpses.shift(); if(old.held) old.held.cp=null; S.remove(old.m);}
   return cp;
 }
 
-function tear(m,i,level){
+// ОТРЫВ РУКИ: ВСЕГДА В НОРМАЛЬНОЙ НЕРАСТЯНУТОЙ ДЛИНЕ + СРАЗУ ОСТАЁТСЯ В РУКЕ!
+function tear(m,i,level,pullHand=null){
   const a=m.arms[i]; if(a.lost>=level) return;
-  const g=armGeo(a.x);
-  g.attributes.color.array.set(a.m.geometry.attributes.color.array); g.attributes.color.needsUpdate=true;
-  const o=new T.Mesh(g,m.Fv), h=a.hand.position, mid=a.el.clone().lerp(h,.5);
-  o.frustumCulled=false; o.castShadow=true; S.add(o);
-  if(level<2) updateArm(g,a.el,mid,h,a.hand.quaternion,a.curl,0,m.s,a.x);
-  else if(a.lost) updateArm(g,a.sh,a.sh.clone().lerp(a.el,.5),a.el,a.hand.quaternion,0,1,m.s,a.x);
-  else updateArm(g,a.sh,a.el,h,a.hand.quaternion,a.curl,0,m.s,a.x);
-  // Срез кости на оторванной руке
-  const cutPt=level<2?a.el:a.sh;
-  const cap=new T.Group(); cap.position.copy(cutPt); S.add(cap);
-  partMesh(new T.SphereGeometry(.044,10,8),meat,0,0,0,cap);
-  partMesh(ANA_G.boneEnd,boneMat,0,.018,0,cap,.8,.65,.8);
-  const cp=makeCorpse(a.el.clone(),[o,cap],V(Math.random()-.5,1.7,Math.random()-.5),{r:.14,kind:'arm',furCol:m.furCol,skinCol:m.skinCol});
+  const s=m.s, ag=armGeo(a.x);
+  ag.attributes.color.array.set(a.m.geometry.attributes.color.array); ag.attributes.color.needsUpdate=true;
+  const o=new T.Mesh(ag,m.Fv); o.castShadow=o.receiveShadow=true;
+  const cap=new T.Group();
+  const idQ=new T.Quaternion();
+  const L_LOW=.33*s, L_UP=.33*s;
+
+  // Строим оторванную руку строго в локальных координатах (НЕ растянутую!), с кистью у захвата (0,0,0)
+  if(level<2){
+    // Предплечье + кисть (2 кости: лучевая и локтевая!)
+    updateArm(ag,V(0,0,L_LOW),V(0,-.02*s,L_LOW*.5),V(0,0,0),idQ,a.curl,0,s,a.x);
+    cap.position.set(0,0,L_LOW);
+    partMesh(new T.SphereGeometry(.042*s,10,8),meat,0,0,0,cap);
+    partMesh(ANA_G.boneEnd,boneMat,-.013*s,0,.022*s,cap,.52*s,.55*s,.52*s,Math.PI/2);
+    partMesh(ANA_G.boneEnd,boneMat,.013*s,0,.022*s,cap,.52*s,.55*s,.52*s,Math.PI/2);
+  } else if(a.lost){
+    // Оставшееся плечо
+    updateArm(ag,V(0,0,L_UP*.5),V(0,0,-L_UP*.5),V(0,0,-L_UP*.5),idQ,0,1,s,a.x);
+    cap.position.set(0,0,L_UP*.5);
+    partMesh(new T.SphereGeometry(.048*s,10,8),meat,0,0,0,cap);
+    partMesh(ANA_G.boneEnd,boneMat,0,0,.025*s,cap,.85*s,.65*s,.85*s,Math.PI/2);
+  } else {
+    // Целая рука от плеча до кисти (нормальной длины, плечевая кость на срезе!)
+    updateArm(ag,V(0,0,L_UP+L_LOW),V(0,-.05*s,L_LOW),V(0,0,0),idQ,a.curl,0,s,a.x);
+    cap.position.set(0,0,L_UP+L_LOW);
+    partMesh(new T.SphereGeometry(.052*s,10,8),meat,0,0,0,cap);
+    partMesh(ANA_G.boneEnd,boneMat,0,0,.026*s,cap,.9*s,.7*s,.9*s,Math.PI/2);
+  }
+
+  const spawnPos=pullHand?pullHand.w.clone():a.hand.position.clone();
+  const spawnQuat=pullHand?.ray?pullHand.ray.getWorldQuaternion(new T.Quaternion()):a.hand.quaternion.clone();
+  const cp=makeCorpse(spawnPos,[o,cap],pullHand?V(0,0,0):V(Math.random()-.5,1.7,Math.random()-.5),{
+    r:.14,kind:'arm',furCol:m.furCol,skinCol:m.skinCol,localParts:true,quat:spawnQuat
+  });
+  if(pullHand){
+    pullHand.cp=cp; cp.held=pullHand; cp.v.set(0,0,0); cp.av.set(0,0,0);
+  }
+
   a.lost=level;
   const spPos=level>1?a.sh:a.el;
   spray(spPos,34,V(a.x*.6,.5,0),3.2);
   addBleeder(a.stump,V(0,0,0),4.5);
-  addBleeder(cp.m,V(0,0,0),2.5);
+  addBleeder(cp.m,cap.position.clone(),2.5);
   sfx(260,48,.28,'sawtooth',.35);
 }
 
@@ -1132,56 +1188,81 @@ function removeMonkeyVisuals(m){
   S.remove(m.g,...m.arms.flatMap(a=>[a.m,a.hand,a.stump,...(a.tips?a.tips.map(t=>t.claw):[])]));
 }
 
-function buildSplitHalf(c,quat,F,kind,s,extraParts,vel,furCol,skinCol,evil){
+// Сборка одной половинки торса с точной внешней формой + скелетом и органами внутри
+function buildSplitHalf(c,quat,Fv,F,kind,s,extraParts,vel,furCol,skinCol,evil){
   const side=kind==='vert';
-  const h=add(
-    side?new T.SphereGeometry(.24,24,22,s*Math.PI/2,Math.PI):new T.SphereGeometry(.24,28,12,0,Math.PI*2,s>0?0:Math.PI/2,Math.PI/2),
-    F,c.x,c.y,c.z
-  );
-  h.scale.set(1,1.14,.86); h.quaternion.copy(quat); h.userData.r=.24;
-  // Мясной срез + РЕАЛЬНЫЙ ВНУТРЕННИЙ СКЕЛЕТ И ОРГАНЫ ВНУТРИ ПОЛОВИНКИ!
-  const cap=add(new T.CircleGeometry(.235,28),meat,0,0,0,h);
-  if(side) cap.rotation.y=s<0?-Math.PI/2:Math.PI/2; else cap.rotation.x=s>0?Math.PI/2:-Math.PI/2;
+  const h=new T.Mesh(makeTorsoHalfGeo(furCol,skinCol,kind,s),Fv);
+  h.castShadow=h.receiveShadow=true; h.userData.r=.24;
+  // Мясной срез точно по плоскости разрыва
+  const cap=new T.Mesh(new T.CircleGeometry(.232,28),meat);
+  if(side){cap.scale.set(.88,1.15,1); cap.rotation.y=s<0?Math.PI/2:-Math.PI/2;}
+  else {cap.scale.set(1.04,.88,1); cap.rotation.x=s>0?Math.PI/2:-Math.PI/2;}
+  h.add(cap);
+  // Полный внутренний скелет и органы этой половинки!
   const ana=buildTorsoAnatomy(kind,s);
-  ana.g.position.copy(c); ana.g.quaternion.copy(quat); S.add(ana.g);
-  gore.push(ana.g); ana.g.visible=blood;
-  const cp=makeCorpse(c,[h,ana.g,...extraParts],vel,{r:.22,kind:'half',mainMesh:h,furCol,skinCol,evil,F});
+  ana.visible=blood; gore.push(ana);
+
+  const cp=makeCorpse(c,[h,ana],vel,{
+    r:.22,kind:'half',mainMesh:h,furCol,skinCol,evil,F,Fv,localParts:true,quat
+  });
+  for(const ep of extraParts) cp.m.attach(ep);
   addBleeder(cp.m,V(0,0,0),3.5);
   return cp;
 }
 
-function rip(b,kind,dir){
+// ОТРЫВ ГОЛОВЫ ИЛИ РАЗРЫВ ТЕЛА: ОБЕ ЧАСТИ ОСТАЮТСЯ В РУКАХ ИГРОКА!
+function rip(b,kind,dir,pullHand=null,holdHand=null){
+  // Перед отрывом сбрасываем визуальное растяжение, чтобы части не остались деформированными
+  b.torso.scale.set(1,1,1);
+  b.head.position.set(0,0,0); b.head.rotation.set(0,0,0);
+  b.headOff.set(0,0,0); b.neckBridge.visible=false;
   b.g.updateMatrixWorld(true);
-  b.neckBridge.visible=false;
-  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V());
+  // Обновляем позу рук без растяжения, чтобы они ровно сидели на плечах
+  pose(b,[-1,1].map(sv=>b.g.localToWorld(V(sv*.36,-.58,-.12))));
+
+  const c=b.torso.getWorldPosition(V()), top=b.head.getWorldPosition(V()), quat=b.g.quaternion.clone();
   const gone=b.arms.flatMap(a=>[a.m,a.hand,a.stump,...(a.tips?a.tips.map(t=>t.claw):[])]);
   const arm=i=>{const a=b.arms[i]; return a.lost>1?[]:a.lost?[a.m]:[a.m,a.hand];};
 
   if(kind==='head'){
-    const neckTorso=buildNeckCap(false); neckTorso.position.set(c.x,c.y+.25,c.z); neckTorso.quaternion.copy(b.g.quaternion); S.add(neckTorso);
-    const neckHead=buildNeckCap(true); neckHead.position.set(top.x,top.y-.145,top.z); neckHead.quaternion.copy(b.head.getWorldQuaternion(Q)); S.add(neckHead);
-    // Оторванную ГОЛОВУ можно брать, кидать и бить!
-    const headCp=makeCorpse(top,[b.head,neckHead],dir.clone().setLength(2.2).setY(2.2),{
-      r:.17,kind:'head',mainMesh:b.head,hits:b.hits.filter(h=>h.part===b.head),furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F
+    const neckTorso=buildNeckCap(false); neckTorso.position.set(c.x,c.y+.25,c.z); neckTorso.quaternion.copy(quat); S.add(neckTorso);
+    const neckHead=buildNeckCap(true); neckHead.position.set(top.x,top.y-.145,top.z); neckHead.quaternion.copy(quat); S.add(neckHead);
+
+    const headCp=makeCorpse(top,[b.head,neckHead],pullHand?V(0,0,0):dir.clone().setLength(2.2).setY(2.2),{
+      r:.17,kind:'head',mainMesh:b.head,hits:b.hits.filter(h=>h.part===b.head),
+      furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F,Fv:b.Fv,quat
     });
-    // Обезглавленный ТРУП можно брать, бить и дальше разрывать пополам!
-    const bodyCp=makeCorpse(c,[...b.g.children.filter(o=>o!==b.neckBridge),neckTorso,...arm(0),...arm(1)],V(0,1,0),{
-      r:.25,kind:'headless',mainMesh:b.torso,hits:b.hits.filter(h=>h.part===b.torso),canRip:true,furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F
+    const bodyCp=makeCorpse(c,[...b.g.children.filter(o=>o!==b.neckBridge),neckTorso,...arm(0),...arm(1)],holdHand?V(0,0,0):V(0,1,0),{
+      r:.25,kind:'headless',mainMesh:b.torso,hits:b.hits.filter(h=>h.part===b.torso),
+      canRip:true,furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F,Fv:b.Fv,quat
     });
+    // Голова остаётся в тянущей руке, тело остаётся в держащей руке!
+    if(pullHand){pullHand.cp=headCp; headCp.held=pullHand; headCp.m.position.copy(pullHand.w);}
+    if(holdHand){holdHand.held=null; holdHand.cp=bodyCp; bodyCp.held=holdHand;}
     addBleeder(bodyCp.m,V(0,.24,0),5.5);
     addBleeder(headCp.m,V(0,-.14,0),3.2);
     spray(top,45,dir.clone().normalize(),3.6);
   } else {
     const side=kind==='vert';
+    const halves={};
     for(const s of [-1,1]){
       const rest=side?arm(s<0?0:1):s>0?[...b.g.children.filter(o=>o!==b.torso&&o!==b.neckBridge),...arm(0),...arm(1)]:[];
-      const vel=side?V(s*1.9,1.6,0).applyQuaternion(b.g.quaternion):V(0,s>0?2.6:.4,0);
-      buildSplitHalf(c,b.g.quaternion,b.F,kind,s,rest,vel,b.furCol,b.skinCol,b.evil);
+      const vel=(pullHand||holdHand)?V(0,0,0):(side?V(s*1.9,1.6,0).applyQuaternion(quat):V(0,s>0?2.6:.4,0));
+      halves[s]=buildSplitHalf(c,quat,b.Fv,b.F,kind,s,rest,vel,b.furCol,b.skinCol,b.evil);
     }
     if(side){
       const neckHead=buildNeckCap(true); neckHead.position.set(top.x,top.y-.145,top.z); S.add(neckHead);
-      const hc=makeCorpse(top,[b.head,neckHead],V(0,2.5,0),{r:.17,kind:'head',mainMesh:b.head,furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F});
+      const hc=makeCorpse(top,[b.head,neckHead],V(0,2.2,0),{r:.17,kind:'head',mainMesh:b.head,furCol:b.furCol,skinCol:b.skinCol,evil:b.evil,F:b.F,Fv:b.Fv});
       addBleeder(hc.m,V(0,-.14,0),3);
+    }
+    // Распределяем половинки точно по двум рукам игрока — ничего не выпадает!
+    if(pullHand&&holdHand){
+      const axisWorld=(side?V(1,0,0):V(0,1,0)).applyQuaternion(quat);
+      const pullIsPos=pullHand.w.clone().sub(holdHand.w).dot(axisWorld)>=0;
+      const hPull=pullIsPos?halves[1]:halves[-1];
+      const hHold=pullIsPos?halves[-1]:halves[1];
+      pullHand.cp=hPull; hPull.held=pullHand; hPull.m.position.copy(pullHand.w);
+      holdHand.held=null; holdHand.cp=hHold; hHold.held=holdHand; hHold.m.position.copy(holdHand.w);
     }
     spray(c,55,V(0,.6,0),3.8);
   }
@@ -1190,14 +1271,25 @@ function rip(b,kind,dir){
   sfx(210,28,.45,'sawtooth',.42);
 }
 
-// Разрывание уже обезглавленного трупа пополам!
-function ripCorpse(cp,kind,dir){
+// Разрывание уже обезглавленного трупа пополам (обе половинки остаются в руках!)
+function ripCorpse(cp,kind,dir,pullHand=null,holdHand=null){
+  cp.m.scale.set(1,1,1);
   cp.m.updateMatrixWorld(true);
-  const c=cp.m.getWorldPosition(V()), quat=cp.m.getWorldQuaternion(Q);
-  const F=cp.F||M(cp.furCol,{map:furT,bumpMap:furT,bumpScale:.02,roughness:.92});
+  const c=cp.m.getWorldPosition(V()), quat=cp.m.getWorldQuaternion(new T.Quaternion());
+  const F=cp.F||M(cp.furCol,{map:furT,bumpMap:furT,bumpScale:.014,roughness:.88});
+  const Fv=cp.Fv||M(0xffffff,{map:furT,bumpMap:furT,bumpScale:.014,roughness:.86,vertexColors:true});
+  const halves={};
   for(const s of [-1,1]){
-    const vel=kind==='vert'?V(s*1.9,1.5,0).applyQuaternion(quat):V(0,s>0?2.3:.4,0);
-    buildSplitHalf(c,quat,F,kind,s,[],vel,cp.furCol,cp.skinCol,cp.evil);
+    const vel=(pullHand||holdHand)?V(0,0,0):(kind==='vert'?V(s*1.9,1.5,0).applyQuaternion(quat):V(0,s>0?2.3:.4,0));
+    halves[s]=buildSplitHalf(c,quat,Fv,F,kind,s,[],vel,cp.furCol,cp.skinCol,cp.evil);
+  }
+  if(pullHand&&holdHand){
+    const axisWorld=(kind==='vert'?V(1,0,0):V(0,1,0)).applyQuaternion(quat);
+    const pullIsPos=pullHand.w.clone().sub(holdHand.w).dot(axisWorld)>=0;
+    const hPull=pullIsPos?halves[1]:halves[-1];
+    const hHold=pullIsPos?halves[-1]:halves[1];
+    pullHand.cp=hPull; hPull.held=pullHand; hPull.m.position.copy(pullHand.w);
+    holdHand.cp=hHold; hHold.held=holdHand; hHold.m.position.copy(holdHand.w);
   }
   S.remove(cp.m);
   const idx=corpses.indexOf(cp); if(idx>=0) corpses.splice(idx,1);
@@ -1206,7 +1298,6 @@ function ripCorpse(cp,kind,dir){
   sfx(200,28,.4,'sawtooth',.4);
 }
 
-// Удар по мешу (работает и по живым, и по мёртвым трупам, и по оторванным головам/частям!)
 function dentAndWound(part,hitsArr,isHead,pw,hitVel,onAfter=null){
   const r=part.userData.r||part.geometry.parameters?.radius||.22;
   const localHit=part.worldToLocal(pw.clone()), a=part.geometry.attributes.position, t=V(), q=V();
@@ -1246,7 +1337,7 @@ function hitBot(m,part,pw,hitVel){
 // =========================================================================
 // ИГРОК И ФИЗИКА GORILLA TAG / GILLA VR
 // =========================================================================
-const me=monkey(0x9a6233); me.g.visible=false;
+const me=monkey(0xc2662c); me.g.visible=false;
 const hands=[{},{}];
 const fl=new T.SpotLight(0xfff4dc,0,18,.48,.65,1.2); fl.target.position.set(0,0,-1); fl.add(fl.target); rig.add(fl);
 const head=()=>rig.localToWorld(cam.position.clone());
@@ -1473,7 +1564,7 @@ function go(x,z,bg){
 function setMonster(on){
   rig.updateMatrixWorld(); const h=head(); sc=on?1.5:1; rig.scale.setScalar(sc);
   me.s=sc; me.g.scale.setScalar(sc);
-  recolorMonkey(me,on?0x3a2030:0x9a6233,on?0x6e5562:0xf4c497);
+  recolorMonkey(me,on?0x3a2030:0xc2662c,on?0x6e5562:0xf3c698);
   for(const H of hands) H.held=H.pull=H.cp=null; go(h.x,h.z);
 }
 function reset(){
@@ -1488,7 +1579,8 @@ function reset(){
 function home(){reset(); mode='lobby'; go(0,2,0x101a33);}
 function spawn(){
   if(bots.length>7) return;
-  const b=monkey([0x2f80ed,0xf2994a,0x9b51e0,0x27ae60][bots.length%4]);
+  // Первый бот — точно рыже-коричневая обезьяна как на референсе!
+  const b=monkey([0xc86a2e,0x2f80ed,0x9b51e0,0x27ae60][bots.length%4]);
   b.g.position.set(maps[map].x+Math.random()*5-2.5,1.5,2+Math.random()*2); bots.push(b);
 }
 function start(m){
@@ -1525,7 +1617,7 @@ const toggle=()=>{
     splats.forEach(o=>o.m.visible=blood);
     drops.forEach(o=>o.m.visible=blood);
     meat.color.set(blood?0x880a14:0xd9a066);
-    deepMeat.color.set(blood?0x420308:0xb58050);
+    deepMeat.color.set(blood?0x400308:0xb58050);
     draw();
   }
 };
@@ -1574,7 +1666,8 @@ R.setAnimationLoop(()=>{
   });
   pose(me,hands.map((H,i)=>H.visPos||me.g.localToWorld(V(i?.28:-.28,-.48,-.32))));
 
-  bots.forEach(b=>{b.headPulling=false;});
+  bots.forEach(b=>{b.headPulling=false; b.torsoStretching=false;});
+  corpses.forEach(cp=>{cp.stretching=false;});
 
   hands.forEach((H,i)=>{
     if(!H.ray||!H.w) return;
@@ -1585,17 +1678,20 @@ R.setAnimationLoop(()=>{
       H.held=H.pull=null; return;
     }
 
-    // 1. Хват: отрыв частей, подарки, оторванные головы/части, мёртвые и живые тела
+    // 1. Хват
     if(H.down&&!H.pk&&!H.cp&&!H.held){
       const ob=other.held, ocp=other.cp;
       if(ob&&(sc>1||mode==='sand'||ob.dead)){
-        let best=.38; H.pull=null;
-        const test=(w,kind,j,l)=>{const d=H.w.distanceTo(w); if(d<best){best=d; H.pull={b:ob,kind,j,l,off:w.clone().sub(ob.g.position)};}};
-        test(ob.torso.getWorldPosition(V()),'body'); test(ob.head.getWorldPosition(V()),'head');
+        let best=.40; H.pull=null;
+        const test=(w,kind,j,l)=>{
+          const d=H.w.distanceTo(w);
+          if(d<best){best=d; H.pull={b:ob,kind,j,l,off:w.clone().sub(ob.g.position),initDist:other.w?H.w.distanceTo(other.w):.18};}
+        };
+        test(ob.torso.getWorldPosition(V()),'body');
+        test(ob.head.getWorldPosition(V()),'head');
         ob.arms.forEach((arm,j)=>{if(!arm.lost) test(arm.hand.position,'arm',j,1); if(arm.lost<2) test(arm.el,'arm',j,2);});
-      } else if(ocp&&ocp.canRip&&ocp.m.position.distanceTo(H.w)<.42){
-        // Разрыв уже обезглавленного трупа двумя руками!
-        H.pull={cp:ocp,kind:'ripCp',off:H.w.clone().sub(ocp.m.position)};
+      } else if(ocp&&ocp.canRip&&ocp.m.position.distanceTo(H.w)<.44){
+        H.pull={cp:ocp,kind:'ripCp',off:H.w.clone().sub(ocp.m.position),initDist:other.w?H.w.distanceTo(other.w):.18};
       }
 
       if(!H.pull){
@@ -1603,7 +1699,6 @@ R.setAnimationLoop(()=>{
         if(k){H.pk=k; k.held=H; k.v.set(0,0,0); k.av.set(0,0,0); sfx(600,900,.09,'triangle',.22); buzz(H,.35,35);}
       }
       if(!H.pull&&!H.pk){
-        // Оторванная ГОЛОВА, половинки, обезглавленный труп, руки — всё легко подбирается!
         const cp=corpses.find(o=>!o.held&&o.m.position.distanceTo(H.w)<o.r+.30);
         if(cp){H.cp=cp; cp.held=H; cp.v.set(0,0,0); cp.av.set(0,0,0); sfx(460,740,.1,'triangle',.24); buzz(H,.35,35);}
       }
@@ -1617,7 +1712,7 @@ R.setAnimationLoop(()=>{
       }
     }
 
-    // 2. Отпускание (с noCol = 0.5 сек, чтобы игрока никогда не выкидывало)
+    // 2. Отпускание (если отпустили одну руку во время растягивания — перехватываем второй рукой!)
     if(!H.sq){
       if(H.pk){
         const k=H.pk; k.held=null; k.noCol=.5;
@@ -1626,60 +1721,120 @@ R.setAnimationLoop(()=>{
         H.pk=null;
       }
       if(H.cp){
-        const cp=H.cp; cp.held=null; cp.noCol=.5;
-        cp.v.copy(H.vel).clampLength(0,10);
-        cp.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
-        H.cp=null;
+        const cp=H.cp;
+        if(other.pull?.cp===cp&&other.sq){
+          other.pull=null; other.cp=cp; cp.held=other; H.cp=null;
+        } else {
+          cp.held=null; cp.noCol=.5;
+          cp.v.copy(H.vel).clampLength(0,10);
+          cp.av.set((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+          H.cp=null;
+        }
       }
       if(H.held){
-        H.held.noCol=.5;
-        H.held.vel.copy(H.vel).clampLength(0,9);
-        if(H.held.dead) H.held.av.set((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5);
-        H.held=null;
+        const b=H.held;
+        if(other.pull?.b===b&&other.sq){
+          other.pull=null; other.held=b; H.held=null;
+        } else {
+          b.noCol=.5;
+          b.vel.copy(H.vel).clampLength(0,9);
+          if(b.dead) b.av.set((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5);
+          H.held=null;
+        }
       }
       H.pull=null;
     }
 
-    // 3. Удержание тела в руке
+    // 3. Удержание тела в руке (если его сейчас НЕ растягивают двумя руками)
     if(H.held){
       const b=H.held;
-      b.g.position.copy(H.w).add(V(0,b.dead?.22:.38,0));
-      if(b.dead&&H.ray) b.g.quaternion.slerp(H.ray.getWorldQuaternion(Q),Math.min(1,dt*14));
+      const dualBody=other.pull?.b===b&&other.pull.kind==='body';
+      if(!dualBody){
+        b.g.position.copy(H.w).add(V(0,b.dead?.22:.38,0));
+        if(b.dead&&H.ray) b.g.quaternion.slerp(H.ray.getWorldQuaternion(Q),Math.min(1,dt*14));
+      }
     }
 
-    // 4. Тянем руку / голову (с эластичной шеей) / торс / обезглавленный труп
+    // 4. ЭЛАСТИЧНОЕ РАСТЯГИВАНИЕ И ОТРЫВ (РУКИ, ГОЛОВА, ТОРС, ОБЕЗГЛАВЛЕННЫЙ ТРУП)
     if(H.pull){
       if(H.pull.kind==='ripCp'){
-        const cp=H.pull.cp, d=H.w.clone().sub(cp.m.position).sub(H.pull.off);
-        if(d.length()>.12) buzz(H,Math.min(.5,d.length()),20);
-        if(d.length()>.36){
-          ripCorpse(cp,Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d);
-          H.pull=null; buzz(H,.85,80);
+        const cp=H.pull.cp;
+        if(other.cp!==cp||!other.w){H.pull=null;}
+        else {
+          cp.stretching=true;
+          const diff=H.w.clone().sub(other.w), dist=diff.length();
+          const extra=Math.max(0,dist-H.pull.initDist);
+          const maxVis=.22, tearLim=.29;
+          // Тело остаётся ровно между двумя руками и плавно растягивается по оси натяжения!
+          cp.m.position.lerpVectors(other.w,H.w,.5);
+          const invQ=cp.m.quaternion.clone().invert();
+          const locDir=diff.clone().applyQuaternion(invQ);
+          const horizPull=Math.abs(locDir.x)>=Math.abs(locDir.y);
+          const k=Math.min(1,extra/maxVis), st=1+.36*k, sq=1-.15*k;
+          cp.m.scale.set(horizPull?st:sq,horizPull?sq:st,sq);
+          if(k>.2){buzz(H,.2+.45*k,18); buzz(other,.2+.45*k,18);}
+          if(extra>=tearLim){
+            ripCorpse(cp,horizPull?'vert':'horiz',diff,H,other);
+            H.pull=null; buzz(H,.85,80); buzz(other,.85,80);
+          }
         }
       } else {
-        const {b,kind,j,l,off}=H.pull;
-        if(kind==='arm'){
-          const ar=b.arms[j]; ar.ext=H.w.clone();
-          if(H.w.distanceTo(ar.sh)>1){tear(b,j,l); ar.ext=null; H.pull=null; buzz(H,.7,70);}
+        const {b,kind,j,l,off,initDist}=H.pull;
+        if(other.held!==b||!other.w){H.pull=null;}
+        else if(kind==='arm'){
+          // РУКА: тянется строго не дальше эластичного предела (0.82*s), чуть выше (0.90*s) -> отрыв прямо в руку!
+          const ar=b.arms[j], dVec=H.w.clone().sub(ar.sh), rawDist=dVec.length();
+          const maxVis=.82*b.s, tearLim=.90*b.s;
+          if(rawDist>1e-4) ar.ext=ar.sh.clone().addScaledVector(dVec.normalize(),Math.min(rawDist,maxVis));
+          if(rawDist>.66*b.s){
+            const tension=Math.min(1,(rawDist-.66*b.s)/(tearLim-.66*b.s));
+            buzz(H,.18+.48*tension,18); buzz(other,.15+.3*tension,18);
+          }
+          if(rawDist>=tearLim){
+            tear(b,j,l,H);
+            ar.ext=null; H.pull=null; buzz(H,.8,75);
+          }
         } else if(kind==='head'){
+          // ГОЛОВА: тянется до предела (0.18*s), чуть выше (0.25*s) -> отрыв, голова остаётся в H, тело в other!
           const d=H.w.clone().sub(b.g.position).sub(off), rawLen=d.length();
+          const maxVis=.18*b.s, tearLim=.25*b.s;
           b.headPulling=true;
           const invQ=b.g.quaternion.clone().invert();
           const localPull=d.clone().applyQuaternion(invQ);
-          if(rawLen>.005) localPull.setLength(Math.min(.34,rawLen*.72));
-          b.headOff.lerp(localPull,Math.min(1,dt*22));
-          if(rawLen>.12) buzz(H,Math.min(.55,rawLen*.9),20);
-          if(rawLen>.42){rip(b,'head',d); H.pull=null; buzz(H,.85,80);}
+          if(rawLen>.005) localPull.setLength(Math.min(maxVis,rawLen*.85));
+          b.headOff.lerp(localPull,Math.min(1,dt*24));
+          if(rawLen>.08*b.s){
+            const t=Math.min(1,(rawLen-.08*b.s)/(tearLim-.08*b.s));
+            buzz(H,.2+.45*t,18); buzz(other,.15+.3*t,18);
+          }
+          if(rawLen>=tearLim){
+            rip(b,'head',d,H,other);
+            H.pull=null; buzz(H,.85,80); buzz(other,.75,70);
+          }
         } else {
-          const d=H.w.clone().sub(b.g.position).sub(off);
-          if(d.length()>.36){rip(b,Math.abs(d.y)<Math.hypot(d.x,d.z)?'vert':'horiz',d); H.pull=null; buzz(H,.85,80);}
+          // ТОРС: берёшь двумя руками и реально растягиваешь тело по горизонтали или вертикали до разрыва!
+          b.torsoStretching=true;
+          const diff=H.w.clone().sub(other.w), dist=diff.length();
+          const extra=Math.max(0,dist-initDist);
+          const maxVis=.24*b.s, tearLim=.31*b.s;
+          // Держим центр торса ровно между двумя руками
+          b.g.position.lerpVectors(other.w,H.w,.5).add(V(0,.34*b.s,0));
+          const invQ=b.g.quaternion.clone().invert();
+          const locDir=diff.clone().applyQuaternion(invQ);
+          const horizPull=Math.abs(locDir.x)>=Math.abs(locDir.y);
+          const k=Math.min(1,extra/maxVis), st=1+.38*k, sq=1-.16*k;
+          b.torso.scale.lerp(V(horizPull?st:sq,horizPull?sq:st,sq),Math.min(1,dt*24));
+          if(k>.15){buzz(H,.22+.48*k,18); buzz(other,.22+.48*k,18);}
+          if(extra>=tearLim){
+            rip(b,horizPull?'vert':'horiz',diff,H,other);
+            H.pull=null; buzz(H,.88,85); buzz(other,.88,85);
+          }
         }
       }
     }
 
-    // 5. Удар кулаком: бьёт и ЖИВЫХ, и МЁРТВЫЕ ТРУПЫ, и ОТОРВАННЫЕ ГОЛОВЫ / ЧАСТИ!
+    // 5. Удар кулаком (по живым, мёртвым телам и оторванным частям)
     if(H.fist&&!H.held&&!H.pk&&!H.cp&&H.vel.length()>1.25){
-      // Живые и мёртвые гориллы
       for(const b of bots){
         if(b.cd>0) continue;
         if(!b.dead&&sc===1&&mode!=='sand') continue;
@@ -1691,7 +1846,6 @@ R.setAnimationLoop(()=>{
           b.cd=.38; buzz(H,.68,55);
         }
       }
-      // Оторванные головы, половинки и обезглавленные трупы
       for(const cp of corpses){
         if(cp.cd>0||cp.held) continue;
         if(cp.m.position.distanceTo(H.w)<cp.r+.26){
@@ -1717,17 +1871,19 @@ R.setAnimationLoop(()=>{
     b.cd-=dt; if(b.noCol>0) b.noCol-=dt;
     const g=b.g.position, held=hands.some(H=>H.held===b);
 
-    if(!b.headPulling) b.headOff.lerp(V(0,0,0),Math.min(1,dt*14));
+    // Плавный возврат торса и головы, если отпустили до отрыва
+    if(!b.torsoStretching) b.torso.scale.lerp(V(1,1,1),Math.min(1,dt*14));
+    if(!b.headPulling) b.headOff.lerp(V(0,0,0),Math.min(1,dt*16));
     b.head.position.copy(b.headOff);
     const hStretch=b.headOff.length();
     if(hStretch>.015){
-      b.head.rotation.set(-b.headOff.z*1.4,0,b.headOff.x*1.4);
+      b.head.rotation.set(-b.headOff.z*1.3,0,b.headOff.x*1.3);
       const neckStart=V(0,-.11,0), neckEnd=b.headOff.clone().add(V(0,-.08,0));
       const nd=neckEnd.clone().sub(neckStart), nl=Math.max(.02,nd.length());
       b.neckBridge.visible=true;
       b.neckBridge.position.addVectors(neckStart,neckEnd).multiplyScalar(.5);
       b.neckBridge.quaternion.setFromUnitVectors(Y,nd.divideScalar(nl));
-      const thin=Math.max(.55,1-hStretch*1.1);
+      const thin=Math.max(.55,1-hStretch*1.2);
       b.neckBridge.scale.set(thin,nl,thin);
     } else {b.head.rotation.set(0,0,0); b.neckBridge.visible=false;}
 
@@ -1773,11 +1929,11 @@ R.setAnimationLoop(()=>{
     b.g.updateMatrixWorld();
     if(b.dead){
       const targets=b.arms.map(a=>{
-        const shW=b.g.localToWorld(V(a.x*.19,-.26,0));
+        const shW=b.g.localToWorld(V(a.x*.22,-.25,0));
         if(!a.ragPos) a.ragPos=shW.clone().add(V(a.x*.25,-.3,0));
         a.ragVel.y-=GRAV*dt; a.ragPos.addScaledVector(a.ragVel,dt);
         if(a.ragPos.y<.055){a.ragPos.y=.055; a.ragVel.y=0; a.ragVel.x*=.82; a.ragVel.z*=.82;}
-        const maxL=.56*b.s, dArm=a.ragPos.clone().sub(shW), lArm=dArm.length();
+        const maxL=.62*b.s, dArm=a.ragPos.clone().sub(shW), lArm=dArm.length();
         if(lArm>maxL){
           dArm.multiplyScalar(maxL/lArm);
           const nextP=shW.clone().add(dArm);
@@ -1791,9 +1947,9 @@ R.setAnimationLoop(()=>{
       pose(b,targets);
     } else {
       b.arms.forEach(a=>{a.hand.quaternion.copy(b.g.quaternion); a.curl=.22;});
-      pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.36,-.58,-.12))));
+      pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*.40,-.62,-.10))));
     }
-    b.mouth.scale.y=!b.dead&&(held||Math.sin(time*.9+i*2)>.6)?.009+.028*Math.abs(Math.sin(time*13)):.009;
+    b.mouth.scale.y=!b.dead&&(held||Math.sin(time*.9+i*2)>.6)?.013+.026*Math.abs(Math.sin(time*13)):.013;
   });
 
   // Монстры
@@ -1804,8 +1960,8 @@ R.setAnimationLoop(()=>{
     e.g.updateMatrixWorld();
     const has=stun>0&&grabber===e;
     e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.curl=.85;});
-    pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.16,-.35,-.58):V(s*.42,-.45+Math.sin(time*6+s*1.5)*.2,-.35))));
-    e.mouth.scale.y=.01+.03*Math.abs(Math.sin(time*5));
+    pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.16,-.35,-.58):V(s*.44,-.48+Math.sin(time*6+s*1.5)*.2,-.34))));
+    e.mouth.scale.y=.013+.03*Math.abs(Math.sin(time*5));
   });
   if(stun>0){
     stun-=dt; rig.position.add(grabber.g.localToWorld(V(0,-.1,-.7)).sub(head())); rig.updateMatrixWorld();
@@ -1816,7 +1972,7 @@ R.setAnimationLoop(()=>{
     }
   }
 
-  // Активное кровотечение из ран и культей
+  // Активное кровотечение
   for(let i=bleeders.length;i--;){
     const bl=bleeders[i]; bl.t-=dt; bl.acc+=dt;
     if(bl.t<=0||!bl.obj.parent){bleeders.splice(i,1); continue;}
@@ -1827,7 +1983,7 @@ R.setAnimationLoop(()=>{
     }
   }
 
-  // Капли крови + появление глянцевых пятен на полу и стенах при падении
+  // Капли и пятна крови
   for(let i=drops.length;i--;){
     const d=drops[i], o=d.m; d.t-=dt;
     const prev=o.position.clone();
@@ -1852,14 +2008,17 @@ R.setAnimationLoop(()=>{
     if(sp0.t<0){S.remove(sp0.m); splats.splice(i,1);}
   }
 
-  // ОСТАНКИ (ОТОРВАННЫЕ ГОЛОВЫ, ПОЛОВИНКИ ТЕЛ, ОБЕЗГЛАВЛЕННЫЕ ТРУПЫ, РУКИ)
+  // ОСТАНКИ (ГОЛОВЫ, ПОЛОВИНКИ, ОБЕЗГЛАВЛЕННЫЕ ТЕЛА, РУКИ)
   for(let i=corpses.length;i--;){
     const k=corpses[i], o=k.m.position, r=k.r;
     if(k.noCol>0) k.noCol-=dt;
     if(k.cd>0) k.cd-=dt;
+    if(!k.stretching) k.m.scale.lerp(V(1,1,1),Math.min(1,dt*14));
     if(k.held){
-      o.copy(k.held.visPos||k.held.w||o);
-      if(k.held.ray) k.held.ray.getWorldQuaternion(k.m.quaternion);
+      if(!k.stretching){
+        o.copy(k.held.visPos||k.held.w||o);
+        if(k.held.ray) k.held.ray.getWorldQuaternion(k.m.quaternion);
+      }
       k.t=75; continue;
     }
     k.t-=dt;
@@ -1949,7 +2108,7 @@ R.setAnimationLoop(()=>{
     } else k.t=0;
   }
 
-  // Столкновения между подарками, мёртвыми телами и оторванными частями
+  // Столкновения между динамическими объектами
   const dynList=[
     ...picks.filter(k=>!k.held).map(k=>({p:k.m.position,v:k.v,r:k.s*.52})),
     ...corpses.filter(k=>!k.held).map(k=>({p:k.m.position,v:k.v,r:k.r})),
