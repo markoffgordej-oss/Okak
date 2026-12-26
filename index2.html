@@ -1625,6 +1625,11 @@ function hitBot(m,pw,hitVel,forceOpen=false){
 // =========================================================================
 const me=monkey(0xc96b30); me.g.visible=false;
 const hands=[{},{}];
+// Разворот кистей: на левом контроллере ладонь справа (+X), на правом — слева (-X), большой палец сверху
+const handRolls=[
+  new T.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI/2),
+  new T.Quaternion().setFromAxisAngle(V(0,0,1),-Math.PI/2)
+];
 const fl=new T.SpotLight(0xfff4dc,0,18,.48,.65,1.2); fl.target.position.set(0,0,-1); fl.add(fl.target); rig.add(fl);
 const head=()=>rig.localToWorld(cam.position.clone());
 for(const i of [0,1]){
@@ -1946,6 +1951,8 @@ R.setAnimationLoop(()=>{
   me.g.position.copy(p); me.g.rotation.y=E.setFromQuaternion(cam.getWorldQuaternion(Q),'YXZ').y; me.g.updateMatrixWorld();
   hands.forEach((H,i)=>{
     if(H.ray) H.ray.getWorldQuaternion(me.arms[i].hand.quaternion);
+    else me.arms[i].hand.quaternion.copy(me.g.quaternion);
+    me.arms[i].hand.quaternion.multiply(handRolls[i]);
     const grip=H.sq||H.fist;
     me.arms[i].curl+=((grip?1:.18)-me.arms[i].curl)*Math.min(1,dt*18);
   });
@@ -2250,7 +2257,7 @@ R.setAnimationLoop(()=>{
 
     b.g.updateMatrixWorld();
     if(b.dead){
-      const targets=b.arms.map(a=>{
+      const targets=b.arms.map((a,ai)=>{
         const shW=b.g.localToWorld(V(a.x*.205,-.266,.004));
         if(!a.ragPos) a.ragPos=shW.clone().add(V(a.x*.25,-.3,0));
         a.ragVel.y-=GRAV*dt; a.ragPos.addScaledVector(a.ragVel,dt);
@@ -2263,12 +2270,12 @@ R.setAnimationLoop(()=>{
           a.ragPos.copy(nextP);
         }
         a.ragVel.multiplyScalar(Math.pow(.25,dt));
-        a.hand.quaternion.copy(b.g.quaternion); a.curl=.38;
+        a.hand.quaternion.copy(b.g.quaternion).multiply(handRolls[ai]); a.curl=.38;
         return a.ragPos;
       });
       pose(b,targets);
     } else {
-      b.arms.forEach(a=>{a.hand.quaternion.copy(b.g.quaternion); a.curl=held?.75:.22;});
+      b.arms.forEach((a,ai)=>{a.hand.quaternion.copy(b.g.quaternion).multiply(handRolls[ai]); a.curl=held?.75:.22;});
       // Когда держим живую гориллу — она в панике машет руками!
       pose(b,[-1,1].map(s=>b.g.localToWorld(V(s*(held?.44:.39),-.60+(held?Math.sin(time*18+s*2)*.22:Math.sin(time*2.5+i+s)*.03),-.10+(held?Math.cos(time*15+s)*.18:0)))));
       b.mouth.scale.y=held?.036+.012*Math.abs(Math.sin(time*20)):(Math.sin(time*.9+i*2)>.65?.012+.022*Math.abs(Math.sin(time*12)):.012);
@@ -2282,7 +2289,7 @@ R.setAnimationLoop(()=>{
     if(e.cd<=0&&stun<=0){if(near){stun=1.5; grabber=e;} else g.copy(sweep(g,g.clone().addScaledVector(d,2.1*dt),.35).p);}
     e.g.updateMatrixWorld();
     const has=stun>0&&grabber===e;
-    e.arms.forEach(a=>{a.hand.quaternion.copy(e.g.quaternion); a.curl=.85;});
+    e.arms.forEach((a,ai)=>{a.hand.quaternion.copy(e.g.quaternion).multiply(handRolls[ai]); a.curl=.85;});
     pose(e,[-1,1].map(s=>e.g.localToWorld(has?V(s*.16,-.35,-.58):V(s*.44,-.48+Math.sin(time*6+s*1.5)*.2,-.34))));
     e.mouth.scale.y=.016+.03*Math.abs(Math.sin(time*5));
   });
